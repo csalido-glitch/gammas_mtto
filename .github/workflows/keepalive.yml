@@ -1,0 +1,21 @@
+   name: Mantener activo Supabase (Gammas)
+
+   on:
+     schedule:
+       - cron: '17 14 */2 * *'   # cada 2 días, 14:17 UTC (mañana en Cieneguita)
+     workflow_dispatch:           # botón para correrlo a mano
+
+   jobs:
+     toque:
+       runs-on: ubuntu-latest
+       steps:
+         - name: Toque a la base de Gammas
+           run: |
+             # La llave pública (anon) se toma del mismo index.html publicado; no se guarda aquí.
+             KEY=$(curl -fsSL https://csalido-glitch.github.io/gammas_mtto/ | grep -oE 'eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+' | head -1)
+             [ -n "$KEY" ] || { echo "No encontré la llave en index.html"; exit 1; }
+             CODE=$(curl -s -o /dev/null -w '%{http_code}' \
+               "https://ewgcufflruljsemexded.supabase.co/rest/v1/app_config?key=eq.global&select=key" \
+               -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+             echo "Respuesta de Supabase: $CODE"
+             [ "$CODE" = "200" ]
