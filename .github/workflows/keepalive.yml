@@ -1,21 +1,43 @@
-   name: Mantener activo Supabase (Gammas)
+name: Mantener activo Supabase (Gammas)
 
-   on:
-     schedule:
-       - cron: '17 14 */2 * *'   # cada 2 días, 14:17 UTC (mañana en Cieneguita)
-     workflow_dispatch:           # botón para correrlo a mano
+on:
+  schedule:
+    - cron: '17 14 * * *'     # diario, 14:17 UTC (mañana en Cieneguita)
+  workflow_dispatch:           # botón para correrlo a mano
 
-   jobs:
-     toque:
-       runs-on: ubuntu-latest
-       steps:
-         - name: Toque a la base de Gammas
-           run: |
-             # La llave pública (anon) se toma del mismo index.html publicado; no se guarda aquí.
-             KEY=$(curl -fsSL https://csalido-glitch.github.io/gammas_mtto/ | grep -oE 'eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+' | head -1)
-             [ -n "$KEY" ] || { echo "No encontré la llave en index.html"; exit 1; }
-             CODE=$(curl -s -o /dev/null -w '%{http_code}' \
-               "https://ewgcufflruljsemexded.supabase.co/rest/v1/app_config?key=eq.global&select=key" \
-               -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
-             echo "Respuesta de Supabase: $CODE"
-             [ "$CODE" = "200" ]
+jobs:
+  toque:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Toque a la base de Gammas
+        run: |
+          set -u
+          BASE="https://ewgcufflruljsemexded.supabase.co"
+          # Reintenta hasta 4 veces (cada 30 s) si hay tropiezo de red / DNS.
+          RETRY="--retry 4 --retry-delay 30 --retry-all-errors --connect-timeout 20 --max-time 60"
+
+          # La llave pública (anon) se toma del mismo index.html publicado; no se guarda aquí.
+          KEY=$(curl -fsSL $RETRY https://csalido-glitch.github.io/gammas_mtto/ \
+                | grep -oE 'eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+' | head -1)
+          [ -n "$KEY" ] || { echo "::error::No encontré la llave en index.html"; exit 1; }
+
+          # 1) Lectura (como antes)
+          LEE=$(curl -s $RETRY -o /dev/null -w '%{http_code}' \
+            "$BASE/rest/v1/app_config?key=eq.global&select=key" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" || true)
+          echo "Lectura app_config: $LEE"
+
+          # 2) Escritura real: actualiza la fecha del último toque
+          ESC=$(curl -s $RETRY -o /tmp/resp.txt -w '%{http_code}' -X POST \
+            "$BASE/rest/v1/rpc/keepalive_toque" \
+            -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+            -H "Content-Type: application/json" -d '{}' || true)
+          echo "Escritura keepalive_toque: $ESC  ->  $(cat /tmp/resp.txt 2>/dev/null)"
+
+          if [ "$LEE" = "000" ] && [ "$ESC" = "000" ]; then
+            echo "::error::No se pudo conectar a Supabase. Revisa si el proyecto gammas-mrt está pausado (Resume project)."
+            exit 1
+          fi
+          [ "$LEE" = "200" ] || { echo "::error::La lectura respondió $LEE"; exit 1; }
+          [ "$ESC" = "200" ] || { echo "::error::La escritura respondió $ESC (¿ya corriste gammas_keepalive.sql?)"; exit 1; }
+          echo "OK: base de Gammas despierta."
