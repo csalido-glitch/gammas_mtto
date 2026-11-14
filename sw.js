@@ -1,5 +1,5 @@
 // Gamas MRT – Service Worker
-const CACHE = 'gamas-mrt-v34';
+const CACHE = 'gamas-mrt-v35';
 const ASSETS = ['./', './index.html', './diesel.html', './portada_mecanico.jpg', './portada_diesel.jpg'];
 
 self.addEventListener('install', e => {
@@ -20,8 +20,11 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  // Mtto Diésel: sus datos de Supabase siempre se piden a la red (nunca de caché)
-  if (e.request.url.indexOf('/rest/v1/diesel_') !== -1) return;
+  // v33 (14-nov-26): NINGÚN dato de Supabase se guarda en caché (inspecciones, config, fotos).
+  // Antes solo se excluía diesel_: la lista de inspecciones se quedaba congelada en el celular
+  // y la sincronización borraba localmente lo recién capturado -> volvían a salir como atrasadas.
+  if (e.request.url.indexOf('supabase.co') !== -1) return;
+  if (e.request.url.indexOf('/rest/v1/') !== -1 || e.request.url.indexOf('/storage/v1/') !== -1) return;
   e.respondWith(
     caches.match(e.request).then(cached => {
       if (cached) return cached;
