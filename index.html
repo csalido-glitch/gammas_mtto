@@ -322,7 +322,7 @@ label{font-size:12px;font-weight:600;color:var(--sub);display:block;margin-botto
       <h4>Mtto Diésel</h4><p>Equipo ligero, pesado y generadores · quincenal</p>
     </button>
     <div class="p-pie">Cada área pide su usuario al entrar.</div>
-    <div class="p-pie" id="p-version" style="margin-top:14px;font-size:11px;opacity:.7">Versión v38 · 2-dic-26</div>
+    <div class="p-pie" id="p-version" style="margin-top:14px;font-size:11px;opacity:.7">Versión v39 · 2-dic-26</div>
   </div>
 </div>
 <script>
@@ -346,7 +346,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="app">
   <div id="header">
     <svg width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
-    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v38</span></h1>
+    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v39</span></h1>
     <div id="sync-dot" title="En línea"></div>
     <button id="theme-btn" onclick="toggleTheme()" title="Cambiar tema" style="background:none;border:none;cursor:pointer;color:#fff;font-size:18px;padding:4px 6px;line-height:1;">☀️</button>
     <span id="turno-badge">T1 · Día</span>
@@ -637,6 +637,26 @@ document.addEventListener('DOMContentLoaded',function(){
     toast('¡App instalada! Búscala en tu pantalla de inicio 🎉');
   });
 
+// v39 (2-dic-26): la app ya NO se recarga sola (al recargarse anclada en la tablet se quedaba en
+// blanco). Cuando hay versión nueva se muestra este aviso y se recarga solo al tocarlo.
+window.avisoActualizar=function(){
+  if(document.getElementById('aviso-update'))return;
+  const b=document.createElement('div');b.id='aviso-update';
+  b.textContent='🔄 Hay una versión nueva — toca aquí para actualizar';
+  b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:76px;z-index:99999;background:#2471A3;color:#fff;font:600 14px system-ui,sans-serif;padding:12px 18px;border-radius:24px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;max-width:92vw;text-align:center';
+  b.onclick=()=>{b.textContent='Actualizando…';location.reload();};
+  (document.body||document.documentElement).appendChild(b);
+};
+// v39: al prender la pantalla, forzar que la página se vuelva a dibujar (en Android con la app
+// anclada a veces regresaba en blanco).
+(function(){
+  function redibujar(){try{const r=document.documentElement;r.style.transform='translateZ(0)';void r.offsetHeight;
+    requestAnimationFrame(()=>{r.style.transform='';window.scrollBy(0,1);window.scrollBy(0,-1);});}catch(e){}}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(redibujar,250);});
+  window.addEventListener('pageshow',()=>setTimeout(redibujar,250));
+  window.addEventListener('focus',()=>setTimeout(redibujar,250));
+})();
+
   // Versión al pie de la pantalla principal: la de esta página y la del caché que realmente está
   // corriendo (si no coinciden, la tablet aún no termina de actualizarse).
   (async()=>{try{
@@ -664,14 +684,14 @@ document.addEventListener('DOMContentLoaded',function(){
           pendingReload=true;
           return;
         }
-        reloading=true;window.location.reload();
+        reloading=true;window.avisoActualizar();   // v39: aviso en vez de recargar sola
       }
       navigator.serviceWorker.addEventListener('controllerchange',safeReload);
       navigator.serviceWorker.addEventListener('message',e=>{
         if(e.data&&e.data.type==='RELOAD')safeReload();
       });
       window.triggerPendingReload=()=>{
-        if(pendingReload&&!reloading){reloading=true;window.location.reload();}
+        if(pendingReload&&!reloading){reloading=true;window.avisoActualizar();}
       };
       // checkForUpdate central con cooldown de 20s: se puede llamar seguido (navegación, guardar,
       // reconexión, etc.) sin generar peticiones de más
@@ -1022,7 +1042,7 @@ async function fetchRemoteConfig(){
       const remoteV=remote._deployV||'';
       if(remoteV && remoteV!==localV){
         localStorage.setItem('gamas-deploy-v',remoteV);
-        if(localV){setTimeout(()=>window.location.reload(),300);return;}
+        if(localV){window.avisoActualizar();}
       }
       // La config de Admin en Supabase manda sobre todo lo local
       config=Object.assign(config,remote);

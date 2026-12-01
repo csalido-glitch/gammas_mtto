@@ -1166,7 +1166,7 @@ async function forzarActualizacion(){
 function revisarDeploy(){
   if(!cfg||!cfg._deployV)return;let loc=null;try{loc=localStorage.getItem('dsl-deploy-v');}catch(_){}
   if(loc!==cfg._deployV){try{localStorage.setItem('dsl-deploy-v',cfg._deployV);}catch(_){}
-    if(loc&&!FORM&&!SFORM&&!dirty()){swCheck();setTimeout(()=>location.reload(),4000);}}
+    if(loc){swCheck();if(window.avisoActualizar)window.avisoActualizar();}}
 }
 
 /* ---------- limpiar duplicados (mismo equipo + fecha + turno + tipo) ---------- */
@@ -1300,6 +1300,26 @@ async function arrancar3(){
 cargar().then(arrancar3);
 
 /* ---------- actualización de la app (mismo sw.js que Mecánico) ---------- */
+// v39 (2-dic-26): la app ya NO se recarga sola (al recargarse anclada en la tablet se quedaba en
+// blanco). Cuando hay versión nueva se muestra este aviso y se recarga solo al tocarlo.
+window.avisoActualizar=function(){
+  if(document.getElementById('aviso-update'))return;
+  const b=document.createElement('div');b.id='aviso-update';
+  b.textContent='🔄 Hay una versión nueva — toca aquí para actualizar';
+  b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:76px;z-index:99999;background:#2471A3;color:#fff;font:600 14px system-ui,sans-serif;padding:12px 18px;border-radius:24px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;max-width:92vw;text-align:center';
+  b.onclick=()=>{b.textContent='Actualizando…';location.reload();};
+  (document.body||document.documentElement).appendChild(b);
+};
+// v39: al prender la pantalla, forzar que la página se vuelva a dibujar (en Android con la app
+// anclada a veces regresaba en blanco).
+(function(){
+  function redibujar(){try{const r=document.documentElement;r.style.transform='translateZ(0)';void r.offsetHeight;
+    requestAnimationFrame(()=>{r.style.transform='';window.scrollBy(0,1);window.scrollBy(0,-1);});}catch(e){}}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')setTimeout(redibujar,250);});
+  window.addEventListener('pageshow',()=>setTimeout(redibujar,250));
+  window.addEventListener('focus',()=>setTimeout(redibujar,250));
+})();
+
 var swReg=null;
 function swCheck(){if(swReg)swReg.update().catch(()=>{});}
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
@@ -1307,7 +1327,7 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   let recargando=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{
     if(recargando)return;
-    const t=setInterval(()=>{if(!FORM&&!SFORM&&!dirty()){clearInterval(t);recargando=true;location.reload();}},1000);
+    recargando=true;window.avisoActualizar();   // v39: aviso en vez de recargar sola
   });
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')swCheck();});
 }
