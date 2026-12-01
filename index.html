@@ -322,6 +322,7 @@ label{font-size:12px;font-weight:600;color:var(--sub);display:block;margin-botto
       <h4>Mtto Diésel</h4><p>Equipo ligero, pesado y generadores · quincenal</p>
     </button>
     <div class="p-pie">Cada área pide su usuario al entrar.</div>
+    <div class="p-pie" id="p-version" style="margin-top:14px;font-size:11px;opacity:.7">Versión v37 · 2-dic-26</div>
   </div>
 </div>
 <script>
@@ -345,7 +346,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="app">
   <div id="header">
     <svg width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
-    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v36</span></h1>
+    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v37</span></h1>
     <div id="sync-dot" title="En línea"></div>
     <button id="theme-btn" onclick="toggleTheme()" title="Cambiar tema" style="background:none;border:none;cursor:pointer;color:#fff;font-size:18px;padding:4px 6px;line-height:1;">☀️</button>
     <span id="turno-badge">T1 · Día</span>
@@ -635,6 +636,14 @@ document.addEventListener('DOMContentLoaded',function(){
     document.getElementById('install-banner').classList.remove('show');
     toast('¡App instalada! Búscala en tu pantalla de inicio 🎉');
   });
+
+  // Versión al pie de la pantalla principal: la de esta página y la del caché que realmente está
+  // corriendo (si no coinciden, la tablet aún no termina de actualizarse).
+  (async()=>{try{
+    const el=document.getElementById('p-version'); if(!el||!('caches' in window))return;
+    const k=(await caches.keys()).filter(x=>x.indexOf('gamas-mrt-')===0).map(x=>x.replace('gamas-mrt-',''));
+    if(k.length) el.textContent+=' · caché '+k.join(', ');
+  }catch(e){}})();
 
   // Service Worker v53
   if('serviceWorker' in navigator){
