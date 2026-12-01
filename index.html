@@ -7,8 +7,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Gamas MRT">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%232471A3'/%3E%3Ctext y='.9em' font-size='80' x='10'%3E🔧%3C/text%3E%3C/svg%3E">
-<link rel="manifest" id="pwa-manifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
 <title>Gamas Mtto – MRT</title>
 <style>
 :root{
@@ -344,7 +345,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="app">
   <div id="header">
     <svg width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
-    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v33</span></h1>
+    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v36</span></h1>
     <div id="sync-dot" title="En línea"></div>
     <button id="theme-btn" onclick="toggleTheme()" title="Cambiar tema" style="background:none;border:none;cursor:pointer;color:#fff;font-size:18px;padding:4px 6px;line-height:1;">☀️</button>
     <span id="turno-badge">T1 · Día</span>
@@ -587,16 +588,8 @@ document.addEventListener('DOMContentLoaded',function(){
 // PWA SETUP
 // =====================================================================
 (function setupPWA(){
-  // Manifest
-  const manifest = {
-    name:'Gamas Mtto – Minera Río Tinto',short_name:'Gamas MRT',
-    start_url:new URL('.',location.href).href,scope:new URL('.',location.href).href,display:'standalone',
-    background_color:'#f4f5f7',theme_color:'#2471A3',
-    description:'Sistema de inspección de equipos',
-    icons:[{src:'data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'%3E%3Crect width=\'100\' height=\'100\' rx=\'20\' fill=\'%232471A3\'/%3E%3Ctext y=\'.9em\' font-size=\'80\' x=\'10\'%3E🔧%3C/text%3E%3C/svg%3E',sizes:'192x192',type:'image/svg+xml'}]
-  };
-  const blob=new Blob([JSON.stringify(manifest)],{type:'application/json'});
-  document.getElementById('pwa-manifest').href=URL.createObjectURL(blob);
+  // Manifest: archivo real manifest.webmanifest (v36, 1-dic-26) para que Chrome ofrezca "Instalar app"
+  // y abra a pantalla completa (modo kiosco en las tablets).
 
   // Offline detection
   function setOnlineUI(online){
