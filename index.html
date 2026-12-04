@@ -327,7 +327,7 @@ label{font-size:12px;font-weight:600;color:var(--sub);display:block;margin-botto
       <h4>Mtto Diésel</h4><p>Equipo ligero, pesado y generadores · quincenal</p>
     </button>
     <div class="p-pie">Cada área pide su usuario al entrar.</div>
-    <div class="p-pie" id="p-version" style="margin-top:14px;font-size:11px;opacity:.7">Versión v40 · 4-dic-26</div>
+    <div class="p-pie" id="p-version" style="margin-top:14px;font-size:11px;opacity:.7">Versión v41 · 4-dic-26</div>
   </div>
 </div>
 <script>
@@ -351,7 +351,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="app">
   <div id="header">
     <svg width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
-    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v40</span></h1>
+    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v41</span></h1>
     <div id="sync-dot" title="En línea"></div>
     <button id="theme-btn" onclick="toggleTheme()" title="Cambiar tema" style="background:none;border:none;cursor:pointer;color:#fff;font-size:18px;padding:4px 6px;line-height:1;">☀️</button>
     <span id="turno-badge">T1 · Día</span>
@@ -3214,7 +3214,7 @@ document.addEventListener('DOMContentLoaded',()=>{initTheme();init();});
 // v40 (4-dic-26) · REPORTE CRÍTICO (pedido por JC)
 // Resumen de lo más crítico por Semana / Decena / Mes / Rango, filtrable por Área y/o Equipo.
 // Con un solo equipo cambia a "Seguimiento de equipo" (evolución del checklist).
-// Exporta a PDF (ventana lista para imprimir/guardar), Excel (.xls) y Word (.doc).
+// v41: solo PDF (ventana lista para imprimir / guardar como PDF). Se quitaron Excel y Word.
 // Solo LEE inspecciones/equipos que ya tiene cargados la app; no escribe nada.
 // =====================================================================
 const RC_MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -3266,8 +3266,8 @@ function renderRepCritico(){
     <label class="rc-lab">4 · Incluir</label>
     <div class="rc-chks">${[['critico','Lo más crítico'],['prog','Cumplimiento del programa'],['hall','Hallazgos y observaciones'],['fotos','Fotos de evidencia']].map(([k,t])=>`<label><input type="checkbox"${s[k]?' checked':''} onchange="rcSet('${k}',this.checked)"> ${t}</label>`).join('')}</div>
     <div class="rc-per">📅 ${rcE(p.nombre)} · ${p.sub}</div>
-    <label class="rc-lab">5 · Exportar</label>
-    <div class="rc-btns"><button class="export-btn" onclick="rcExport('pdf')">📄 PDF / Ver</button><button class="export-btn" onclick="rcExport('xls')">📊 Excel</button><button class="export-btn" onclick="rcExport('doc')">📝 Word</button></div>
+    <label class="rc-lab">5 · Generar</label>
+    <div class="rc-btns"><button class="export-btn" onclick="rcExport('pdf')">📄 Ver / Guardar PDF</button></div>
   </div>`;
 }
 function rcSet(k,v){rcState[k]=v;if(k==='area')rcState.equipo='';renderRepCritico();}
@@ -3414,19 +3414,6 @@ function rcExport(fmt){
     if(!w){toast('Permite ventanas emergentes para ver el reporte',false);return;}
     w.document.open();w.document.write(doc+`<div class="bar"><b>📊 Reporte crítico</b><span style="flex:1"></span><button onclick="window.print()">🖨 Imprimir / Guardar PDF</button></div>`+html+'</body></html>');w.document.close();
     if(typeof registrarAcceso==='function')try{registrarAcceso('reporte_critico');}catch(e){}
-  }else if(fmt==='doc'){
-    rcDescargar('﻿'+doc.replace('<html>','<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word">')+html+'</body></html>','application/msword',rcNombreArchivo('doc'));
-    toast('📝 Word descargado (las fotos se ven con internet)');
-  }else{
-    // Excel: tablas del reporte (sin fotos; liga a cada foto)
-    const r=rcCalc();
-    const fila=a=>'<tr>'+a.map(x=>`<td>${rcE(x)}</td>`).join('')+'</tr>';
-    let x=`<h3>Reporte crítico Gammas · ${rcE(rcPeriodo().sub)} · Área: ${rcE(rcState.area||'Todas')} · Equipo: ${rcE(rcState.equipo||'Todos')}</h3>`;
-    x+='<table border=1><tr><th>Fecha prog.</th><th>Equipo</th><th>Nombre</th><th>Estado</th><th>Atraso (d)</th><th>Realizada</th></tr>'+r.prog.map(p=>fila([rcDS(p.ds),p.eq[0],p.eq[1],p.st,p.dl==null?'':p.dl,p.dr?rcDS(p.dr):''])).join('')+'</table><br>';
-    x+='<table border=1><tr><th>Fecha</th><th>Equipo</th><th>Nombre</th><th>Área</th><th>Tipo</th><th>Turno</th><th>Mecánico</th><th>Ítems MAL</th><th>Ítems REG.</th><th>Sin marcar</th><th>Observaciones</th></tr>'+r.ins.map(i=>fila([rcDS(i.fecha),i.equipoId,i.equipoNombre,i.area,i.tipo,i.turno,i.mecanico,(i.items||[]).filter(t=>t.estado==='m').map(t=>t.nombre).join('; '),(i.items||[]).filter(t=>t.estado==='r').map(t=>t.nombre).join('; '),(i.items||[]).filter(t=>!t.estado).length,i.observaciones||''])).join('')+'</table><br>';
-    if(r.fotos.length)x+='<table border=1><tr><th>Fecha</th><th>Equipo</th><th>Ítem</th><th>Estado</th><th>Foto</th><th>Liga</th></tr>'+r.fotos.map(f=>`<tr><td>${rcDS(f.i.fecha)}</td><td>${f.i.equipoId}</td><td>${rcE(f.it.nombre)}</td><td>${rcE(f.it.estado||'')}</td><td>${f.cual}</td><td><a href="${rcE(f.url)}">ver foto</a></td></tr>`).join('')+'</table>';
-    rcDescargar('﻿<html><head><meta charset="utf-8"></head><body>'+x+'</body></html>','application/vnd.ms-excel',rcNombreArchivo('xls'));
-    toast('📊 Excel descargado');
   }
 }
 
