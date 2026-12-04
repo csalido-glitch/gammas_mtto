@@ -240,7 +240,7 @@ table.roll{border-collapse:collapse;font-size:10.5px;}
    la tabla diesel_config (clave 'global'). Todo lo que guarda en el
    navegador lleva prefijo dsl- para no tocar nada de Gammas.
    ===================================================================== */
-const VERSION='d1';
+const VERSION='d2';
 const SB_URL='https://ewgcufflruljsemexded.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3Z2N1ZmZscnVsanNlbWV4ZGVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg5OTkwNDgsImV4cCI6MjEwNDU3NTA0OH0.K3agZNVCCYbp6qDNLQjZKvCv_jTbVDvdSAAdtSErKBM';
 const SB_H={'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};
@@ -369,8 +369,11 @@ function validar(){
 /* ---------- ciclo: qué día le toca a cada equipo ---------- */
 function diasDeEquipos(d){
   const m={};let k=0;const pd=Math.max(1,d.equiposPorDia|0);
-  d.equipos.forEach(e=>{if(e.enCiclo!==false){m[e.id]=Math.floor(k/pd)+1;k++;}});
-  return {m,total:k,diasNecesarios:Math.ceil(k/pd)};
+  // v42: si el equipo tiene «Día del ciclo» fijo se respeta; los demás siguen el orden
+  let fijos=0,maxFijo=0;
+  d.equipos.forEach(e=>{if(e.enCiclo===false)return;const f=parseInt(e.dia);
+    if(f>=1){m[e.id]=f;fijos++;maxFijo=Math.max(maxFijo,f);}else{m[e.id]=Math.floor(k/pd)+1;k++;}});
+  return {m,total:k+fijos,diasNecesarios:Math.max(Math.ceil(k/pd),maxFijo)};
 }
 
 /* ---------- paneles ---------- */
@@ -384,6 +387,7 @@ function renderPanel(){
     const aviso=c.diasNecesarios>d.cycleDays?`<div class="hint" style="color:var(--red)">⚠ Con ${d.equiposPorDia} por día, los ${c.total} equipos del ciclo necesitan ${c.diasNecesarios} días: no caben en ${d.cycleDays}.</div>`:`<div class="hint">${c.total} equipos en ciclo ÷ ${d.equiposPorDia} por día = ${c.diasNecesarios} días ocupados de ${d.cycleDays}.</div>`;
     p.innerHTML=`
       <div class="field"><label>Fecha de arranque del ciclo</label><input type="date" value="${esc(d.startDate)}" onchange="set('startDate',this.value);renderPanel()"><div class="hint">${fmtFecha(d.startDate)}</div></div>
+      <div class="field"><label>Contar atrasos desde</label><input type="date" value="${esc(d.atrasosDesde||'')}" onchange="set('atrasosDesde',this.value);renderPanel()"><div class="hint">Lo programado antes de esta fecha no sale como «No se presentó».${d.atrasosDesde?' Desde '+fmtFecha(d.atrasosDesde):''}</div></div>
       <div class="two">
         <div class="field"><label>Equipos por día</label><input type="number" min="1" max="40" value="${d.equiposPorDia}" onchange="set('equiposPorDia',parseInt(this.value)||1);renderPanel()"></div>
         <div class="field"><label>Ciclo (días)</label><input type="number" min="1" max="90" value="${d.cycleDays}" onchange="set('cycleDays',parseInt(this.value)||1);renderPanel()"></div>
@@ -414,7 +418,7 @@ function renderPanel(){
   }
   else if(curTab==='equipos'){
     const c=diasDeEquipos(d);
-    let html=`<div class="hint" style="margin-bottom:4px">${d.equipos.length} equipos · ${c.total} en ciclo · ${d.equiposPorDia} por día. El orden define el día que le toca a cada uno.</div>`;
+    let html=`<div class="hint" style="margin-bottom:4px">${d.equipos.length} equipos · ${c.total} en ciclo · ${d.equiposPorDia} por día. El día fijo manda; los que no tienen día siguen el orden.</div>`;
     let ultimaCat=null;
     d.equipos.forEach((e,i)=>{
       if(e.categoria!==ultimaCat){html+=`<div class="grp"><span class="chip c-${esc(e.categoria)}"></span> ${esc(e.categoria)}</div>`;ultimaCat=e.categoria;}
@@ -424,6 +428,7 @@ function renderPanel(){
         <div class="eqbox">
           <div class="r"><span class="eid">${esc(e.id)}</span><input type="text" value="${esc(e.nombre)}" onchange="set('equipos.${i}.nombre',this.value.trim())"></div>
           <div class="r"><input type="text" value="${esc(e.responsable||'')}" placeholder="Responsable / departamento" onchange="set('equipos.${i}.responsable',this.value.trim())">
+          <input type="number" min="1" max="${d.cycleDays}" value="${e.dia||''}" placeholder="Día" title="Día fijo del ciclo (vacío = por orden)" style="width:64px;flex:none" onchange="set('equipos.${i}.dia',parseInt(this.value)||null);renderPanel()">
           <label class="tgl"><input type="checkbox" ${e.enCiclo!==false?'checked':''} onchange="set('equipos.${i}.enCiclo',this.checked);renderPanel()">ciclo</label></div>
         </div>
         <span class="dia ${c.m[e.id]?'':'fuera'}">${c.m[e.id]?'Día '+c.m[e.id]:'Fuera'}</span>
@@ -675,6 +680,7 @@ function programadosEn(d){const c=cicloDe(d);if(c===null)return [];return equipo
 function getAtrasadas(){
   const hoy=todayStr(),m=new Map();
   for(let i=30;i>=1;i--){const d=addDays(hoy,-i);
+    if(cfg.atrasosDesde&&d<cfg.atrasosDesde)continue; // antes de esa fecha no cuenta (se hacía en papel)
     for(const e of programadosEn(d))if(!revDe(e.id,d)&&!m.has(e.id))m.set(e.id,{e,fp:d});}
   return [...m.values()].sort((a,b)=>a.fp.localeCompare(b.fp));
 }
@@ -850,6 +856,7 @@ function renderRoll(){
     for(const d of dias){
       let pip='';
       if(d===fp){pip=r?(r.tipo==='normal'?'<span class="pip p-ok" title="Revisado en fecha">✓</span>':'<span class="pip p-late" title="Revisado después ('+fmtFecha(r.fecha)+')">A</span>')
+        :d<hoy&&cfg.atrasosDesde&&d<cfg.atrasosDesde?'<span class="pip" title="Antes del sistema (papel)">–</span>'
         :d<hoy?'<span class="pip p-no" title="No se presentó">✕</span>':'<span class="pip p-pr" title="Programado">●</span>';}
       else if(revisiones.some(x=>x.equipoId===e.id&&x.fecha===d&&x.tipo==='extra'))pip='<span class="pip p-x" title="Revisión extra">E</span>';
       h+=`<td class="${d===hoy?'hoy':''}">${pip}</td>`;
