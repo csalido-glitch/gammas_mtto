@@ -178,6 +178,37 @@ table.roll{border-collapse:collapse;font-size:10.5px;}
 .srvbox{margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(124,58,237,.08);border-left:3px solid #7c3aed;}
 .srvq{margin:10px 12px;padding:12px 14px;border-radius:12px;background:var(--surface);box-shadow:0 1px 3px rgba(0,0,0,.07);}
 .srvq h4{font-size:13px;margin-bottom:8px;}
+/* v43 · Roll ejecutivo */
+#views:has(#view-roll.active){max-width:1240px}
+#view-roll{padding:14px 16px calc(var(--nav-h) + 16px)}
+.rx-head{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#1f2a37,#2d3b4e);color:#fff;border-radius:14px;padding:10px 16px;margin-bottom:10px}
+.rx-head h2{margin:0;font-size:16px;letter-spacing:.3px}.rx-head .s{font-size:12px;opacity:.75;margin-top:2px}
+.rx-nav{margin-left:auto;display:flex;gap:6px;align-items:center}.rx-nav button,.rx-nav select{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;width:auto}.rx-nav select option{color:#111}.rx-nav button:disabled{opacity:.35}
+.rx-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:10px}
+.rx-k{background:#fff;border-radius:12px;padding:8px 12px;box-shadow:0 1px 3px rgba(0,0,0,.08);border-left:4px solid #94a3b8}.rx-k b{display:block;font-size:20px;color:#1f2a37}.rx-k span{font-size:11px;color:#64748b;text-transform:uppercase;letter-spacing:.4px}
+.rx-k.g{border-color:#16a34a}.rx-k.o{border-color:#ea580c}.rx-k.r{border-color:#dc2626}.rx-k.b{border-color:#2563eb}
+.rx-bar{height:6px;background:#e5e7eb;border-radius:3px;margin-top:6px;overflow:hidden}.rx-bar i{display:block;height:100%;background:#16a34a}
+.rx-card{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);overflow:auto}
+table.rx{border-collapse:separate;border-spacing:0;width:100%;font-size:12px}
+.rx th{background:#f8fafc;color:#475569;font-weight:600;padding:6px 0;border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:1}
+.rx th .w{display:block;font-size:9px;font-weight:500;color:#94a3b8;text-transform:uppercase}
+.rx th.hoy{background:#B45309;color:#fff}.rx th.hoy .w{color:#fde68a}
+.rx th.fin,.rx td.fin{background:#f8fafc}
+.rx td{border-bottom:1px solid #f1f5f9;text-align:center;height:26px;min-width:34px}
+.rx td.hoy{background:#fff7ed}
+.rx .eq{text-align:left;padding:0 10px;white-space:nowrap;min-width:200px;position:sticky;left:0;background:#fff;z-index:1}
+.rx th.eq,.rx th.rp{background:#f8fafc;z-index:2}
+.rx .eq .n{font-weight:600;color:#1f2a37}.rx .eq .id{font-family:monospace;font-size:10px;color:#64748b;margin-right:6px}
+.rx .rp{text-align:left;padding:0 10px;color:#64748b;font-size:11px;white-space:nowrap;max-width:210px;overflow:hidden;text-overflow:ellipsis}
+.rx tr.cat td{background:#f1f5f9;text-align:left;font-weight:700;font-size:11px;letter-spacing:.5px;text-transform:uppercase;color:#334155;height:24px;padding-left:10px}
+.cx{display:inline-flex;align-items:center;justify-content:center;width:24px;height:20px;border-radius:6px;font-size:11px;font-weight:700}
+.cx.pr{background:#C99700;color:#fff}.cx.ok{background:#16a34a;color:#fff}.cx.late{background:#ea580c;color:#fff}.cx.no{background:#dc2626;color:#fff}.cx.x{background:#7c3aed;color:#fff}.cx.pa{background:#e5e7eb;color:#94a3b8}
+.rx-ley{display:flex;gap:16px;flex-wrap:wrap;padding:10px 14px;font-size:11px;color:#475569;border-top:1px solid #e2e8f0}.rx-ley span{display:inline-flex;align-items:center;gap:6px}
+.rx-nota{font-size:11px;color:#64748b;padding:0 14px 12px}
+@media(max-width:700px){.rx-kpis{grid-template-columns:repeat(2,1fr)}.rx .rp{display:none}.rx-head{flex-wrap:wrap}.rx-nav{margin-left:0}.rx .eq{min-width:150px}}
+/* v43 · tamaño de texto (A− / A+), se guarda por dispositivo */
+.view>*{zoom:var(--tz,1)}
+.tz{display:flex;gap:3px}.tz button{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:7px;padding:5px 8px;font-weight:700;cursor:pointer;font-size:13px;line-height:1}.tz button small{font-size:10px}.tz button:disabled{opacity:.35}
 </style>
 </head>
 <body>
@@ -185,6 +216,7 @@ table.roll{border-collapse:collapse;font-size:10.5px;}
   <div id="header">
     <a href="./" onclick="try{sessionStorage.removeItem('mtto-area')}catch(e){}" title="Volver a la portada">‹</a>
     <h1>Mtto Diésel – MRT <small>d9</small></h1>
+    <div class="tz"><button id="tz-menos" onclick="tzCambia(-1)" title="Texto más chico"><small>A</small>−</button><button id="tz-mas" onclick="tzCambia(1)" title="Texto más grande">A+</button></div>
     <span class="turno" id="turno-badge">T1</span>
     <div id="sync-dot" title="Sin conexión"></div>
     <button id="theme-btn" onclick="toggleTheme()" title="Cambiar tema">☀️</button>
@@ -240,7 +272,7 @@ table.roll{border-collapse:collapse;font-size:10.5px;}
    la tabla diesel_config (clave 'global'). Todo lo que guarda en el
    navegador lleva prefijo dsl- para no tocar nada de Gammas.
    ===================================================================== */
-const VERSION='d2';
+const VERSION='d3';
 const SB_URL='https://ewgcufflruljsemexded.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3Z2N1ZmZscnVsanNlbWV4ZGVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg5OTkwNDgsImV4cCI6MjEwNDU3NTA0OH0.K3agZNVCCYbp6qDNLQjZKvCv_jTbVDvdSAAdtSErKBM';
 const SB_H={'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};
@@ -258,6 +290,12 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function lsGet(k){try{return JSON.parse(localStorage.getItem(k));}catch(_){return null;}}
 function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(_){}}
+/* v43 · tamaño de texto por dispositivo: 85 %, 100 %, 115 %, 130 %, 150 % */
+const TZ=[.85,1,1.15,1.3,1.5];
+function tzAplica(i){i=Math.max(0,Math.min(TZ.length-1,i));document.documentElement.style.setProperty('--tz',TZ[i]);lsSet('dsl-tz',i);
+  const m=$('tz-menos'),p=$('tz-mas');if(m){m.disabled=i===0;p.disabled=i===TZ.length-1;m.title=p.title='Texto '+Math.round(TZ[i]*100)+' %';}}
+function tzCambia(d){const g=lsGet('dsl-tz');tzAplica((typeof g==='number'?g:1)+d);}
+document.addEventListener('DOMContentLoaded',()=>{const g=lsGet('dsl-tz');tzAplica(typeof g==='number'?g:1);});
 function fmtFecha(iso){const p=String(iso||'').split('-').map(Number);return p.length===3&&p[0]?`${p[2]}-${MES[p[1]-1]}-${String(p[0]).slice(2)}`:'—';}
 function toast(msg,ok=true){const el=$('toast');el.textContent=msg;el.style.background=ok?'#16a34a':'#dc2626';el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2400);}
 function setDot(ok){const d=$('sync-dot');d.className=ok?'ok':'bad';d.title=ok?'En línea':'Sin conexión';}
@@ -838,33 +876,41 @@ async function guardarRevision(){
 }
 
 /* ---------- ROLL ---------- */
-function renderRoll(){
+function renderRoll(){ // v43 · Roll ejecutivo
   const v=$('view-roll');
   if(!cfg){v.innerHTML='<div class="vacio"><b>Cargando…</b></div>';return;}
   const hoy=todayStr(),cHoy=cicloDe(hoy);
   if(cicloVer===null)cicloVer=Math.max(0,cHoy===null?0:cHoy);
-  const ini=inicioCiclo(cicloVer),dias=[...Array(cfg.cycleDays)].map((_,i)=>addDays(ini,i));
+  const ini=inicioCiclo(cicloVer),dias=[...Array(cfg.cycleDays)].map((_,i)=>addDays(ini,i)),fin=dias[dias.length-1];
+  const W=['D','L','M','M','J','V','S'];
   const eqs=equiposCiclo().filter(e=>!rollCat||e.categoria===rollCat);
-  let h=`<div id="roll-top"><button class="btn btn-ghost btn-sm" onclick="cicloVer=Math.max(0,cicloVer-1);renderRoll()" ${cicloVer===0?'disabled':''}>‹</button>
-    <b>Ciclo ${cicloVer+1} · ${fmtFecha(ini)} al ${fmtFecha(dias[dias.length-1])}</b>
-    <button class="btn btn-ghost btn-sm" onclick="cicloVer++;renderRoll()">›</button>
-    <select style="width:auto" onchange="rollCat=this.value;renderRoll()"><option value="">Todas</option>${CATS.map(k=>`<option ${k===rollCat?'selected':''}>${k}</option>`).join('')}</select></div>`;
-  h+=`<div class="roll-wrap"><table class="roll"><tr><th class="u1">Equipo</th>${dias.map(d=>`<th class="${d===hoy?'hoy':''}">${parseISO(d).getDate()}</th>`).join('')}</tr>`;
-  for(const e of eqs){
-    const fp=fechaProgramada(e.id,cicloVer),r=fp&&revDe(e.id,fp);
-    h+=`<tr><td class="u1" title="${esc(e.nombre)}"><span class="chip c-${esc(e.categoria)}"></span> <span class="eid">${esc(e.id)}</span>${esc(e.nombre)}</td>`;
-    for(const d of dias){
-      let pip='';
-      if(d===fp){pip=r?(r.tipo==='normal'?'<span class="pip p-ok" title="Revisado en fecha">✓</span>':'<span class="pip p-late" title="Revisado después ('+fmtFecha(r.fecha)+')">A</span>')
-        :d<hoy&&cfg.atrasosDesde&&d<cfg.atrasosDesde?'<span class="pip" title="Antes del sistema (papel)">–</span>'
-        :d<hoy?'<span class="pip p-no" title="No se presentó">✕</span>':'<span class="pip p-pr" title="Programado">●</span>';}
-      else if(revisiones.some(x=>x.equipoId===e.id&&x.fecha===d&&x.tipo==='extra'))pip='<span class="pip p-x" title="Revisión extra">E</span>';
-      h+=`<td class="${d===hoy?'hoy':''}">${pip}</td>`;
-    }
-    h+='</tr>';
-  }
-  h+=`</table></div><div class="ley"><span><span class="pip p-pr">●</span> Programado</span><span><span class="pip p-ok">✓</span> En fecha</span><span><span class="pip p-late">A</span> Atrasado</span>
-    <span><span class="pip p-no">✕</span> No se presentó</span><span><span class="pip p-x">E</span> Extra</span></div>`;
+  let prog=0,ok=0,late=0,no=0,pend=0,papel=0;
+  const filas=eqs.map(e=>{const fp=fechaProgramada(e.id,cicloVer),r=fp&&revDe(e.id,fp);let st='';
+    if(fp){prog++;
+      if(r){if(r.tipo==='normal'){ok++;st='ok';}else{late++;st='late';}}
+      else if(fp<hoy){if(cfg.atrasosDesde&&fp<cfg.atrasosDesde){papel++;st='pa';}else{no++;st='no';}}
+      else{pend++;st='pr';}}
+    return{e,fp,st};});
+  const base=ok+late+no,pct=base>0?Math.round((ok+late)/base*100):null;
+  let h=`<div class="rx-head"><div><h2>Plan de revisión quincenal · Equipo móvil planta y generación</h2><div class="s">Ciclo ${cicloVer+1} · ${fmtFecha(ini)} al ${fmtFecha(fin)} · ${eqs.length} equipos</div></div>
+    <div class="rx-nav"><button onclick="cicloVer=Math.max(0,cicloVer-1);renderRoll()" ${cicloVer===0?'disabled':''}>‹</button><button onclick="cicloVer++;renderRoll()">›</button>
+    <select onchange="rollCat=this.value;renderRoll()"><option value="">Todas las categorías</option>${CATS.map(k=>`<option ${k===rollCat?'selected':''}>${k}</option>`).join('')}</select></div></div>
+    <div class="rx-kpis"><div class="rx-k b"><span>Programados</span><b>${prog}</b></div><div class="rx-k g"><span>En fecha</span><b>${ok}</b></div><div class="rx-k o"><span>Atrasados</span><b>${late}</b></div><div class="rx-k r"><span>No se presentó</span><b>${no}</b></div>
+    <div class="rx-k g"><span>Cumplimiento</span><b>${pct===null?'—':pct+' %'}</b><div class="rx-bar"><i style="width:${pct||0}%"></i></div></div></div>
+    <div class="rx-card"><table class="rx"><tr><th class="eq">Equipo</th><th class="rp">Responsable</th>${dias.map(d=>{const dt=parseISO(d);return`<th class="${d===hoy?'hoy':dt.getDay()===0?'fin':''}"><span class="w">${W[dt.getDay()]}</span>${dt.getDate()}</th>`;}).join('')}</tr>`;
+  const PIP={ok:'<span class="cx ok" title="Completada en fecha">✓</span>',late:'<span class="cx late" title="Completada con atraso">A</span>',no:'<span class="cx no" title="No se presentó">✕</span>',pr:'<span class="cx pr" title="Programado"></span>',pa:'<span class="cx pa" title="Antes del sistema (papel)">–</span>'};
+  let cat=null;
+  for(const f of filas){const e=f.e;
+    if(e.categoria!==cat){cat=e.categoria;h+=`<tr class="cat"><td colspan="${dias.length+2}"><span class="chip c-${esc(cat)}"></span> ${esc(cat)}</td></tr>`;}
+    h+=`<tr><td class="eq" title="${esc(e.nombre)}"><span class="id">${esc(e.id)}</span><span class="n">${esc(e.nombre)}</span></td><td class="rp" title="${esc(e.responsable||'')}">${esc(e.responsable||'')}</td>`;
+    for(const d of dias){let c='';
+      if(d===f.fp)c=PIP[f.st]||'';
+      else if(revisiones.some(x=>x.equipoId===e.id&&x.fecha===d&&x.tipo==='extra'))c='<span class="cx x" title="Revisión extra">E</span>';
+      h+=`<td class="${d===hoy?'hoy':parseISO(d).getDay()===0?'fin':''}">${c}</td>`;}
+    h+='</tr>';}
+  if(!filas.length)h+=`<tr><td colspan="${dias.length+2}" style="padding:16px;color:#64748b">No hay equipos en ciclo${rollCat?' en '+esc(rollCat):''}.</td></tr>`;
+  h+=`</table><div class="rx-ley"><span><span class="cx pr"></span>Revisión programada</span><span><span class="cx ok">✓</span>Completada en fecha</span><span><span class="cx late">A</span>Completada con atraso</span><span><span class="cx no">✕</span>No se presentó</span><span><span class="cx x">E</span>Extra</span><span><span class="cx pa">–</span>Antes del sistema</span></div>
+    <div class="rx-nota">Las unidades se entregan en el Taller de Mantenimiento Diésel a las 10:00 am el día que les corresponde.</div></div>`;
   v.innerHTML=h;
 }
 
