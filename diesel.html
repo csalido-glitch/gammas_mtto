@@ -711,8 +711,12 @@ function card(e,tag,onclick,extra){
     <div class="eq-h"><span class="eid">${esc(e.id)}</span><b>${esc(e.nombre)}</b>${tag}</div>
     ${e.responsable?`<div class="eq-s">Responsable: ${esc(e.responsable)}</div>`:''}${extra||''}</div>`;
 }
-function tipoLbl(r){return r.tipo==='extra'?'Extra':r.tipo==='reinspeccion'?'Reinspección':r.tipo==='normal'?'En fecha':'Atrasada';}
-function tipoTag(r){return r.tipo==='extra'?'<span class="tag t-extra">Extra</span>':r.tipo==='reinspeccion'?'<span class="tag t-no">Reinsp.</span>':r.tipo==='normal'?'<span class="tag t-comp">En fecha</span>':'<span class="tag t-pend">Atrasada</span>';}
+/* v43 · «No se presentó con el vehículo»: se guarda sin checklist ni km y con la marca al inicio de observaciones */
+const NP_MARCA='🚫 NO SE PRESENTÓ';
+function esNoPres(r){return !!r&&r.tipo!=='extra'&&r.tipo!=='reinspeccion'&&(!r.items||!r.items.length)&&String(r.observaciones||'').startsWith(NP_MARCA);}
+function npMotivo(r){return String(r.observaciones||'').slice(NP_MARCA.length).replace(/^\s*·\s*/,'');}
+function tipoLbl(r){if(esNoPres(r))return 'No se presentó';return r.tipo==='extra'?'Extra':r.tipo==='reinspeccion'?'Reinspección':r.tipo==='normal'?'En fecha':'Atrasada';}
+function tipoTag(r){if(esNoPres(r))return '<span class="tag t-no">🚫 No se presentó</span>';return r.tipo==='extra'?'<span class="tag t-extra">Extra</span>':r.tipo==='reinspeccion'?'<span class="tag t-no">Reinsp.</span>':r.tipo==='normal'?'<span class="tag t-comp">En fecha</span>':'<span class="tag t-pend">Atrasada</span>';}
 function programadosEn(d){const c=cicloDe(d);if(c===null)return [];return equiposCiclo().filter(e=>fechaProgramada(e.id,c)===d);}
 /* Igual que Gammas: revisa los últimos 30 días y deja SOLO la fecha más antigua pendiente de cada equipo */
 function getAtrasadas(){
@@ -756,6 +760,7 @@ function renderHome(){
   h+=`<div class="sh">📅 Programados hoy · ${fmtFecha(hoy)} · ${deHoy.length} equipo${deHoy.length!==1?'s':''}</div>`;
   h+=deHoy.length?deHoy.map(e=>{const r=revDe(e.id,hoy);
     const sv=r&&servicios.find(x=>x.revisionId===r.id);
+    if(r&&esNoPres(r))return card(e,`<span class="tag t-no">🚫 No se presentó</span>`,null,`<div class="eq-s">Registró ${esc(r.mecanico)} · T${r.turno}${npMotivo(r)?' · '+esc(npMotivo(r)):''}</div>`);
     return r?card(e,`<span class="tag t-comp">${r.pending?'⏳ ':'✔ '}Completado</span>${sv?` <span class="tag t-extra">🔧 ${folioTxt(sv)}</span>`:''}`,null,`<div class="eq-s">${esc(r.mecanico)} · T${r.turno}${sv?' · servicio '+esc(sv.servicio):''}</div>`)
             :card(e,'<span class="tag t-prog">Iniciar →</span>',`abrirForm('${e.id}','normal')`);}).join('')
      :'<div class="card eq-s">Hoy no hay equipos programados.</div>';
@@ -780,7 +785,7 @@ function abrirForm(eqId,tipo){
   if(!usuario()){toast('Primero inicia sesión',false);return;}
   const e=cfg.equipos.find(x=>x.id===eqId);if(!e)return;
   const its=(cfg.items[e.categoria]||[]);
-  FORM={srv:{on:false,servicio:'',desc:'',fotos:{}},eq:e,tipo,items:its.map(n=>({n,e:'',c:''})),km:'',operador:'',apoyo:'',obs:'',nec:'',fotos:{antes:null,despues:null}};
+  FORM={np:false,srv:{on:false,servicio:'',desc:'',fotos:{}},eq:e,tipo,items:its.map(n=>({n,e:'',c:''})),km:'',operador:'',apoyo:'',obs:'',nec:'',fotos:{antes:null,despues:null}};
   showView('form');
 }
 function renderForm(){
@@ -789,10 +794,24 @@ function renderForm(){
   const tTag=f.despues?'<span class="tag t-extra">📷 Agregar Después</span>':f.tipo==='normal'?'<span class="tag t-prog">Programado</span>':f.tipo==='extra'?'<span class="tag t-extra">Extra</span>':f.tipo==='reinspeccion'?'<span class="tag t-no">Reinspección</span>':`<span class="tag t-no">Atrasada</span>`;
   const fpA=f.tipo&&f.tipo.startsWith('atrasada|')?f.tipo.split('|')[1]:null;
   const banner=fpA&&!f.edit?`<div class="aviso ambar" style="margin:8px 14px 0"><b>⚠ Revisión atrasada</b><span>Programada: <b>${fmtFecha(fpA)}</b> · Realizando hoy: <b>${fmtFecha(todayStr())}</b></span></div>`:'';
+  const puedeNP=!f.despues&&(f.tipo==='normal'||(f.tipo&&f.tipo.startsWith('atrasada|')));
+  const npBtn=puedeNP?`<div class="pad" style="padding-bottom:0"><button class="btn ${f.np?'btn-primary':'btn-ghost'} w100" style="${f.np?'background:var(--red);border-color:var(--red)':'color:var(--red);border-color:var(--red)'}" onclick="FORM.np=!FORM.np;renderForm()">${f.np?'✔ Marcado: no se presentó con el vehículo (tocar para quitar)':'🚫 No se presentó con el vehículo'}</button></div>`:'';
+  if(f.np){
+    v.innerHTML=`<div id="form-top"><button onclick="cerrarForm()">‹</button><b>${esc(e.id)} · ${esc(e.nombre)}</b></div>${banner}
+    <div id="form-meta">${tTag}<span class="tag" style="background:#dbeafe;color:#1e40af">T${getTurno()} ${getTurno()===1?'Día':'Noche'}</span>
+      <span class="tag" style="background:var(--bg);color:var(--sub)">${fmtFecha(todayStr())}</span>
+      <span class="tag" style="background:var(--bg);color:var(--sub)">${esc(f.edit?(revisiones.find(x=>x.id===f.edit)||{}).mecanico:usuario())}</span></div>
+    ${npBtn}
+    <div class="aviso rojo" style="margin:10px 14px 0"><b>🚫 No se presentó con el vehículo</b><span>Se guarda sin checklist ni kilometraje y en el Roll queda como «No se presentó».</span></div>
+    <div class="pad"><label>Motivo / comentario (opcional)</label><textarea oninput="FORM.obs=this.value" placeholder="Ej. el responsable avisó que la unidad anda en ruta">${esc(f.obs)}</textarea></div>
+    <div class="pad"><div id="f-err" style="color:var(--red);font-size:12px;min-height:16px;margin-bottom:6px"></div>
+      <button class="btn w100" style="background:var(--red);color:#fff" id="f-save" onclick="guardarRevision()">Guardar «No se presentó»</button></div>`;
+    return;}
   v.innerHTML=`<div id="form-top"><button onclick="cerrarForm()">‹</button><b>${esc(e.id)} · ${esc(e.nombre)}</b></div>${banner}
     <div id="form-meta">${tTag}<span class="tag" style="background:#dbeafe;color:#1e40af">T${getTurno()} ${getTurno()===1?'Día':'Noche'}</span>
       <span class="tag" style="background:var(--bg);color:var(--sub)">${fmtFecha(todayStr())}</span>
       <span class="tag" style="background:var(--bg);color:var(--sub)">${esc(f.edit?(revisiones.find(x=>x.id===f.edit)||{}).mecanico:usuario())}</span>${f.edit?'<span class="tag t-pend">✏️ Editando como Admin</span>':''}</div>
+    ${npBtn}
     <div class="pad two"><div><label>${e.categoria==='Ligero'?'Kilometraje':'Horómetro'} *</label><input type="number" inputmode="decimal" id="f-km" value="${esc(f.km)}" oninput="FORM.km=this.value"></div>
       <div><label>Operador</label><input type="text" id="f-op" value="${esc(f.operador)}" oninput="FORM.operador=this.value"></div></div>
     <div class="pad" style="padding-top:0"><label>Apoyo externo</label><input type="text" list="dl-apoyo2" placeholder="Ej. Personal Liumaq (opcional)" value="${esc(f.apoyo||'')}" oninput="FORM.apoyo=this.value">
@@ -826,6 +845,8 @@ function editarRevision(id,despues){
   const e=cfg.equipos.find(x=>x.id===r.equipoId)||{id:r.equipoId,nombre:r.equipoNombre,categoria:r.categoria};
   FORM={edit:r.id,eq:e,tipo:r.tipo,items:(r.items||[]).map(i=>({n:i.n,e:i.e,c:i.c||'',f:i.f?JSON.parse(JSON.stringify(i.f)):null,nf:{}})),km:r.kmHorometro==null?'':String(r.kmHorometro),
     operador:r.operador||'',apoyo:r.apoyo||'',obs:r.observaciones||'',nec:r.necesidades||'',fotos:{antes:null,despues:null},exist:JSON.parse(JSON.stringify(r.fotos||{})),volver:'admin',despues:!!despues};
+  if(esNoPres(r)){FORM.np=true;FORM.obs=npMotivo(r);FORM.despues=false;}
+  else if(!FORM.items.length){const its=(cfg.items[e.categoria]||[]);FORM.items=its.map(n=>({n,e:'',c:''}));}
   showView('form');
 }
 function marcarIt(i,k){FORM.items[i].e=FORM.items[i].e===k?'':k;renderForm();}
@@ -840,6 +861,18 @@ function quitarFotoIt(i,sl){const it=FORM.items[i];if(it.nf)delete it.nf[sl];if(
 function cerrarForm(){if(FORM&&(FORM.items.some(i=>i.e)||FORM.km)&&!confirm('¿Salir sin guardar la revisión?'))return;const v=FORM&&FORM.volver;FORM=null;showView(v||'home');}
 async function guardarRevision(){
   const f=FORM,e=f.eq;
+  if(f.np){ // v43 · no se presentó: sin checklist ni km
+    const b=$('f-save');b.disabled=true;b.textContent='Guardando…';
+    const orig=f.edit?revisiones.find(x=>x.id===f.edit):null;
+    const id=orig?orig.id:'dsl-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
+    const mot=String(f.obs||'').trim();
+    const r={id,equipoId:e.id,equipoNombre:e.nombre,categoria:e.categoria,tipo:f.tipo,turno:orig?orig.turno:getTurno(),mecanico:orig?orig.mecanico:usuario(),fecha:orig?orig.fecha:todayStr(),
+      kmHorometro:null,operador:'',apoyo:'',items:[],observaciones:NP_MARCA+(mot?' · '+mot:''),necesidades:'',fotos:{},savedAt:Date.now(),pending:true,
+      editado:orig?{por:'Admin',at:new Date().toISOString()}:null};
+    if(orig)revisiones[revisiones.indexOf(orig)]=r;else revisiones.push(r);
+    await dbPut('revisiones',r);
+    const volver=f.volver||'home';FORM=null;toast('✔ Registrado: no se presentó');showView(volver);
+    syncPending().then(syncServicios).then(processFotos);return;}
   const falta=f.items.filter(i=>!i.e).length;
   if(falta){$('f-err').textContent=`Faltan ${falta} punto(s) del checklist por calificar (✔ ~ ✘). Todos son obligatorios.`;return;}
   if(String(f.km).trim()===''){$('f-err').textContent=(e.categoria==='Ligero'?'Falta el kilometraje.':'Falta el horómetro.');return;}
@@ -887,7 +920,8 @@ function renderRoll(){ // v43 · Roll ejecutivo
   let prog=0,ok=0,late=0,no=0,pend=0,papel=0;
   const filas=eqs.map(e=>{const fp=fechaProgramada(e.id,cicloVer),r=fp&&revDe(e.id,fp);let st='';
     if(fp){prog++;
-      if(r){if(r.tipo==='normal'){ok++;st='ok';}else{late++;st='late';}}
+      if(r&&esNoPres(r)){no++;st='no';}
+      else if(r){if(r.tipo==='normal'){ok++;st='ok';}else{late++;st='late';}}
       else if(fp<hoy){if(cfg.atrasosDesde&&fp<cfg.atrasosDesde){papel++;st='pa';}else{no++;st='no';}}
       else{pend++;st='pr';}}
     return{e,fp,st};});
@@ -1145,7 +1179,7 @@ async function compartirTurno(){
   const hoy=todayStr(),t=getTurno();
   const deT=revisiones.filter(r=>r.fecha===hoy&&Number(r.turno)===t);
   const srvT=servicios.filter(s=>s.fecha===hoy&&Number(s.turno)===t);
-  const sched=programadosEn(hoy),hechos=sched.filter(e=>revDe(e.id,hoy)),pend=sched.filter(e=>!revDe(e.id,hoy));
+  const sched=programadosEn(hoy),hechos=sched.filter(e=>{const r=revDe(e.id,hoy);return r&&!esNoPres(r);}),noP=sched.filter(e=>esNoPres(revDe(e.id,hoy))),pend=sched.filter(e=>!revDe(e.id,hoy));
   let B=0,R=0,M=0;const conMalos=[],fotos=[];
   deT.forEach(r=>{(r.items||[]).forEach(i=>{if(i.e==='B')B++;else if(i.e==='R')R++;else if(i.e==='M')M++;});
     const malos=(r.items||[]).filter(i=>i.e==='M');
@@ -1153,7 +1187,8 @@ async function compartirTurno(){
       if(r.observaciones)l+=`\n    Nota: ${r.observaciones}`;if(r.necesidades)l+=`\n    Requisitar: ${r.necesidades}`;conMalos.push(l);
       malos.forEach(m=>{if(m.f&&m.f.antes&&m.f.antes.url)fotos.push({url:m.f.antes.url,label:`${r.equipoId}_${m.n}`});});}});
   let tx=`📋 *Resumen turno T${t}* · Mtto Diésel · ${fmtFecha(hoy)}\nMecánico: ${usuario()||'—'}\n`;
-  tx+=`Equipos programados: ${sched.length} · Completados: ${hechos.length} · Pendientes: ${pend.length}\n`;
+  tx+=`Equipos programados: ${sched.length} · Completados: ${hechos.length} · No se presentaron: ${noP.length} · Pendientes: ${pend.length}\n`;
+  if(noP.length)tx+=`🚫 No se presentaron:\n${noP.map(e=>`  • ${e.id} (${e.nombre})`).join('\n')}\n`;
   tx+=`Revisiones este turno: ${deT.length} · Ítems: ✔ ${B} · ~ ${R} · ✘ ${M}\n`;
   if(srvT.length)tx+=`\n🔧 Servicios este turno:\n${srvT.map(s=>`  • ${folioTxt(s)} ${s.equipoId} — ${s.servicio}: ${s.descripcion}${s.apoyo?' (apoyo: '+s.apoyo+')':''}`).join('\n')}\n`;
   if(pend.length)tx+=`\n⏳ Pendientes hoy:\n${pend.map(e=>`  • ${e.id} (${e.nombre})`).join('\n')}\n`;
