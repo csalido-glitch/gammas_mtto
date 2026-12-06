@@ -309,7 +309,30 @@ label{font-size:12px;font-weight:600;color:var(--sub);display:block;margin-botto
 #portada .p-mec::before{background:linear-gradient(180deg,rgba(36,113,163,.15) 0%,rgba(36,113,163,.55) 45%,rgba(20,64,94,.95) 100%);}
 #portada .p-dsl{background-image:url(portada_diesel.jpg);background-position:60% 55%;}
 #portada .p-dsl::before{background:linear-gradient(180deg,rgba(180,83,9,.10) 0%,rgba(180,83,9,.55) 45%,rgba(110,48,4,.95) 100%);}
+#portada .p-elc{background:linear-gradient(135deg,#0f766e 0%,#064e3b 100%);}
+#portada .p-elc::before{background:linear-gradient(180deg,rgba(15,118,110,.15) 0%,rgba(6,78,59,.95) 100%);}
 #portada .p-pie{font-size:11px;color:var(--sub);text-align:center;margin-top:8px;}
+
+/* ===== MEJORAS ESTÉTICAS v43-UI (HOY, ROLL Y REPORTES) ===== */
+.turno-prog-card{margin:10px 12px 4px;padding:12px 14px;background:var(--surface);border-radius:14px;border:1px solid var(--border);box-shadow:0 2px 6px rgba(0,0,0,.05);}
+.turno-prog-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.turno-prog-top b{font-size:13px;color:var(--text);}
+.turno-prog-pct{font-size:13px;font-weight:800;color:var(--accent);background:rgba(36,113,163,.12);padding:2px 9px;border-radius:20px;}
+.turno-prog-bar{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;border:1px solid var(--border);}
+.turno-prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),#16a34a);border-radius:99px;transition:width .35s ease;}
+.eq-card{border-radius:14px;padding:13px 14px;margin:8px 12px;border:1px solid var(--border);box-shadow:0 2px 6px rgba(0,0,0,.04);transition:transform .12s;}
+.eq-card:active{transform:scale(.99);}
+.eq-card.atrasada-ui{background:linear-gradient(90deg,rgba(220,38,38,.06),var(--surface) 45%);border-left:5px solid #DC2626!important;}
+.roll-table tbody tr:nth-child(even) td:not(.today-col){background:rgba(0,0,0,.018);}
+[data-theme="dark"] .roll-table tbody tr:nth-child(even) td:not(.today-col){background:rgba(255,255,255,.02);}
+.day-head.today-col{background:var(--accent)!important;color:#fff!important;border-radius:6px 6px 0 0;}
+.day-cell.today-col{background:rgba(36,113,163,.11)!important;border-left:1.5px solid rgba(36,113,163,.35);border-right:1.5px solid rgba(36,113,163,.35);}
+.pip{width:21px;height:16px;border-radius:5px;box-shadow:0 1px 2px rgba(0,0,0,.18);}
+.kpi-card{border:1px solid var(--border);border-top:3px solid var(--accent);box-shadow:0 2px 6px rgba(0,0,0,.05);}
+.foto-compare-pair{gap:8px;margin-top:6px;width:100%;}
+.foto-compare-thumb{width:76px;height:58px;border-radius:8px;overflow:hidden;border:1.5px solid var(--border);box-shadow:0 2px 5px rgba(0,0,0,.12);}
+.foto-compare-thumb img{width:100%;height:100%;border-radius:0;}
+.foto-compare-chip{font-size:8.5px;padding:1px 5px;bottom:3px;left:3px;background:rgba(15,23,42,.8);}
 </style>
 </head>
 <body>
@@ -326,13 +349,18 @@ label{font-size:12px;font-weight:600;color:var(--sub);display:block;margin-botto
       <svg viewBox="0 0 24 24"><rect x="1" y="6" width="15" height="10" rx="1"/><path d="M16 9h4l3 3v4h-7z"/><circle cx="5.5" cy="18" r="2"/><circle cx="18.5" cy="18" r="2"/></svg>
       <h4>Mtto Diésel</h4><p>Equipo ligero, pesado y generadores · quincenal</p>
     </button>
+    <button class="p-area p-elc" onclick="portadaElectrico()">
+      <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      <h4>Mtto Eléctrico / Automatización</h4><p>Subestaciones, CCM, VFD, motores e instrumentación</p>
+    </button>
     <div class="p-pie">Cada área pide su usuario al entrar.</div>
-    <div class="p-pie" id="p-version" style="margin-top:14px;font-size:11px;opacity:.7">Versión v43 · 4-dic-26</div>
+    <div class="p-pie" id="p-version" style="margin-top:14px;font-size:11px;opacity:.7">Versión v44 · 6-dic-26</div>
   </div>
 </div>
 <script>
 function portadaMecanico(){try{sessionStorage.setItem('mtto-area','mec');}catch(e){}document.getElementById('portada').classList.add('oculta');}
 function portadaDiesel(){try{sessionStorage.setItem('mtto-area','dsl');}catch(e){}location.href='diesel.html';}
+function portadaElectrico(){try{sessionStorage.setItem('mtto-area','elc');}catch(e){}location.href='electrico.html';}
 (function(){
   var M=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],d=new Date();
   document.getElementById('p-fecha').textContent='Selecciona un área · '+d.getDate()+'-'+M[d.getMonth()]+'-'+String(d.getFullYear()).slice(2);
@@ -351,7 +379,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="app">
   <div id="header">
     <svg width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
-    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v43</span></h1>
+    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v44</span></h1>
     <div id="sync-dot" title="En línea"></div>
     <button id="theme-btn" onclick="toggleTheme()" title="Cambiar tema" style="background:none;border:none;cursor:pointer;color:#fff;font-size:18px;padding:4px 6px;line-height:1;">☀️</button>
     <span id="turno-badge">T1 · Día</span>
@@ -1654,6 +1682,13 @@ function renderHome(){
     return;
   }
   let html='';
+  // ── Tarjeta de Progreso del Turno ────────────────────────────────
+  const totalHoy=sched.length, hechasHoy=sched.filter(eq=>isDoneToday(eq[0])).length;
+  const pctTurno=totalHoy?Math.round((hechasHoy/totalHoy)*100):100;
+  html+=`<div class="turno-prog-card">
+    <div class="turno-prog-top"><b>Progreso del Turno · ${fmtDate(TODAY)}</b><span class="turno-prog-pct">${hechasHoy}/${totalHoy} (${pctTurno}%)</span></div>
+    <div class="turno-prog-bar"><div class="turno-prog-fill" style="width:${pctTurno}%"></div></div>
+  </div>`;
   // ── Sección: Atrasadas pendientes ────────────────────────────────
   if(atrasadas.length){
     html+=`<div class="section-head" style="background:rgba(220,38,38,.1);color:#B91C1C;border-left:3px solid #DC2626;">
@@ -1661,7 +1696,7 @@ function renderHome(){
     </div>`;
     atrasadas.forEach(({eq,fechaProg})=>{
       const col=tipoColor(eq[3]);
-      html+=`<div class="card eq-card" style="border-left:4px solid #DC2626;opacity:0.95">
+      html+=`<div class="card eq-card atrasada-ui" style="border-left:5px solid #DC2626;opacity:0.98">
         <div class="eq-header">
           <span class="eq-id" style="color:#DC2626">${eq[0]}</span>
           <span class="eq-nombre">${eq[1]}</span>

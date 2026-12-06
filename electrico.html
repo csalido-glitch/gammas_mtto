@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="theme-color" content="#0f766e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Mtto Eléctrico y Automatización – MRT</title>
+<style>
+:root{
+  --bg:#f4f5f7;--surface:#fff;--border:#e0e3e8;--text:#1a1d23;
+  --sub:#6b7280;--accent:#0f766e;--green:#16a34a;--red:#dc2626;--amber:#d97706;
+  --pot:#dc2626;--mot:#2563eb;--inst:#7c3aed;
+  --nav-h:58px;--header-h:48px;--tz:1;
+}
+@media(prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){--bg:#111318;--surface:#1e2028;--border:#2d3140;--text:#e8eaf0;--sub:#9ca3af;}
+}
+[data-theme="dark"]{--bg:#111318;--surface:#1e2028;--border:#2d3140;--text:#e8eaf0;--sub:#9ca3af;}
+[data-theme="light"]{--bg:#f4f5f7;--surface:#fff;--border:#e0e3e8;--text:#1a1d23;--sub:#6b7280;}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px;}
+#app{display:flex;flex-direction:column;height:100%;}
+#header{height:var(--header-h);background:var(--accent);color:#fff;display:flex;align-items:center;padding:0 12px;gap:8px;flex-shrink:0;}
+#header a{color:#fff;text-decoration:none;font-size:22px;line-height:1;padding:0 4px;}
+#header h1{font-size:15px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+#header h1 small{font-size:9px;opacity:.65;font-weight:400;}
+#sync-dot{width:9px;height:9px;border-radius:50%;background:#9ca3af;}
+#sync-dot.ok{background:#4ade80;}#sync-dot.bad{background:#fca5a5;}
+#theme-btn{background:none;border:none;cursor:pointer;color:#fff;font-size:18px;padding:4px 6px;}
+.tz{display:flex;gap:3px;}.tz button{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:7px;padding:5px 8px;font-weight:700;cursor:pointer;font-size:13px;line-height:1;}.tz button small{font-size:10px;}.tz button:disabled{opacity:.35;}
+.turno{font-size:11px;font-weight:700;padding:3px 8px;border-radius:20px;background:rgba(255,255,255,.22);color:#fff;}
+#views{flex:1;overflow:hidden;position:relative;max-width:760px;width:100%;margin:0 auto;}
+#views:has(#view-roll.active){max-width:1240px;}
+.view{position:absolute;inset:0;overflow-y:auto;display:none;padding-bottom:calc(var(--nav-h) + 8px);}
+.view.active{display:block;}
+.view>*{zoom:var(--tz,1);}
+#nav{height:var(--nav-h);background:var(--surface);border-top:1px solid var(--border);display:flex;flex-shrink:0;}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:none;background:none;color:var(--sub);cursor:pointer;font-size:10px;font-weight:600;}
+.nav-btn svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+.nav-btn.active{color:var(--accent);}
+.card{background:var(--surface);border-radius:14px;padding:13px 14px;margin:8px 12px;border:1px solid var(--border);box-shadow:0 2px 6px rgba(0,0,0,.04);}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 16px;border-radius:10px;font-size:13px;font-weight:700;border:none;cursor:pointer;}
+.btn:active{opacity:.75;}.btn:disabled{opacity:.45;cursor:default;}
+.btn-primary{background:var(--accent);color:#fff;}.btn-green{background:var(--green);color:#fff;}
+.btn-ghost{background:var(--border);color:var(--text);}.btn-sm{padding:6px 10px;font-size:12px;border-radius:8px;}
+.w100{width:100%;}
+input[type=text],input[type=number],input[type=date],input[type=password],select,textarea{
+  width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:9px;font-size:13px;background:var(--bg);color:var(--text);outline:none;font-family:inherit;}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);}
+textarea{resize:vertical;min-height:64px;}
+label{font-size:12px;font-weight:600;color:var(--sub);display:block;margin-bottom:3px;}
+.field{margin-bottom:12px;}.hint{font-size:11px;color:var(--sub);margin-top:3px;}
+.two{display:flex;gap:8px;}.two>*{flex:1;}
+.vacio{padding:40px 24px;text-align:center;color:var(--sub);font-size:13px;line-height:1.6;}
+.vacio b{display:block;font-size:15px;color:var(--text);margin-bottom:6px;}
+.login{padding:28px 20px;max-width:340px;margin:20px auto;}
+.login h3{font-size:16px;margin-bottom:4px;}.login p{font-size:12.5px;color:var(--sub);margin-bottom:16px;line-height:1.5;}
+#mec-bar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);}
+#mec-bar b{flex:1;font-size:14px;}#mec-bar button{font-size:12px;color:var(--accent);background:none;border:none;cursor:pointer;font-weight:700;}
+.turno-prog-card{margin:10px 12px 4px;padding:12px 14px;background:var(--surface);border-radius:14px;border:1px solid var(--border);box-shadow:0 2px 6px rgba(0,0,0,.05);}
+.turno-prog-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
+.turno-prog-top b{font-size:13px;color:var(--text);}
+.turno-prog-pct{font-size:13px;font-weight:800;color:var(--accent);background:rgba(15,118,110,.12);padding:2px 9px;border-radius:20px;}
+.turno-prog-bar{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;border:1px solid var(--border);}
+.turno-prog-fill{height:100%;background:linear-gradient(90deg,var(--accent),#16a34a);border-radius:99px;transition:width .35s ease;}
+.sh{padding:12px 14px 4px;font-size:11px;font-weight:700;text-transform:uppercase;color:var(--sub);letter-spacing:.6px;}.sh.rojo{color:#b91c1c;}
+.eq-card{border-left:4px solid var(--border);cursor:pointer;}
+.eq-card.Potencia{border-left-color:var(--pot);}.eq-card.Motores{border-left-color:var(--mot);}.eq-card.Instrumentacion{border-left-color:var(--inst);}
+.eq-card.done{opacity:.5;cursor:default;}
+.eq-h{display:flex;align-items:center;gap:6px;margin-bottom:3px;}
+.eid{font-family:monospace;font-weight:700;font-size:11px;background:var(--bg);padding:2px 6px;border-radius:5px;}
+.eq-h b{flex:1;font-size:13px;}.eq-s{font-size:11.5px;color:var(--sub);}
+.tag{display:inline-block;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700;white-space:nowrap;}
+.t-prog{background:#dbeafe;color:#1d4ed8;}.t-comp{background:#dcfce7;color:#15803d;}.t-no{background:#fee2e2;color:#b91c1c;}.t-extra{background:#ede9fe;color:#6d28d9;}
+.chip{display:inline-block;width:9px;height:9px;border-radius:3px;flex-shrink:0;}
+.c-Potencia{background:var(--pot);}.c-Motores{background:var(--mot);}.c-Instrumentacion{background:var(--inst);}
+.aviso{display:flex;flex-direction:column;gap:2px;margin:8px 12px 0;padding:9px 12px;border-radius:10px;font-size:12px;}
+.aviso.rojo{background:rgba(220,38,38,.09);border-left:4px solid #DC2626;}.aviso.rojo b{color:#B91C1C;}
+.loto-box{margin:10px 12px 4px;padding:10px 12px;border-radius:10px;background:rgba(220,38,38,.08);border:1.5px solid var(--red);display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;color:#b91c1c;}
+.loto-box input{width:20px;height:20px;accent-color:var(--red);flex-shrink:0;}
+#form-top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5;}
+#form-top button{background:none;border:none;cursor:pointer;color:var(--accent);font-size:22px;line-height:1;}#form-top b{flex:1;font-size:14px;}
+#form-meta{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px;background:var(--surface);border-bottom:1px solid var(--border);}
+.grp-it{padding:10px 14px 4px;font-size:10.5px;font-weight:800;color:var(--accent);text-transform:uppercase;letter-spacing:.5px;}
+.it-row{display:flex;flex-direction:column;padding:9px 14px;border-bottom:1px solid var(--border);background:var(--surface);}
+.it-top{display:flex;align-items:center;gap:8px;}.it-top span{flex:1;font-size:13px;}
+.it-btns{display:flex;gap:4px;}
+.it-btn{width:36px;height:34px;border-radius:8px;border:1.5px solid var(--border);background:none;cursor:pointer;font-size:15px;font-weight:800;color:var(--text);}
+.it-btn.sB{background:#dcfce7;border-color:var(--green);}.it-btn.sM{background:#fee2e2;border-color:var(--red);}.it-btn.sR{background:#fef3c7;border-color:var(--amber);}
+.it-row input{margin-top:6px;}
+.fotos{display:flex;gap:8px;padding:8px 0 0;}
+.foto{flex:1;border:1.5px dashed var(--border);border-radius:10px;min-height:76px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--sub);cursor:pointer;position:relative;overflow:hidden;background:var(--bg);}
+.foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.foto .q{position:absolute;right:4px;top:4px;background:rgba(0,0,0,.6);color:#fff;border:none;border-radius:6px;font-size:11px;padding:2px 6px;cursor:pointer;z-index:2;}
+.pad{padding:10px 14px;}
+.seg{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px;}
+.seg button{padding:7px 12px;border-radius:8px;border:1.5px solid var(--border);background:none;color:var(--text);font-size:12px;font-weight:600;cursor:pointer;}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:#fff;}
+#btn-extra{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 24px);margin:10px 12px;padding:12px;border-radius:12px;border:2px dashed var(--border);background:none;color:var(--sub);font-weight:700;font-size:13px;cursor:pointer;}
+#btn-share{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 24px);margin:0 12px 14px;padding:11px;border-radius:12px;border:1.5px solid var(--border);background:var(--surface);color:var(--text);font-weight:700;font-size:13px;cursor:pointer;}
+.tabs{display:flex;overflow-x:auto;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5;}
+.tabs div{flex:1 0 auto;text-align:center;padding:11px 12px;font-size:12.5px;font-weight:700;color:var(--sub);cursor:pointer;white-space:nowrap;}
+.tabs div.on{color:var(--accent);box-shadow:inset 0 -2px 0 var(--accent);}
+.rfil{display:flex;flex-wrap:wrap;gap:6px;padding:10px 12px;background:var(--surface);border-bottom:1px solid var(--border);}
+.rfil select,.rfil input{flex:1 1 140px;padding:7px 9px;font-size:12px;}
+.kpi{display:flex;gap:8px;padding:10px 12px;}.kpi div{flex:1;background:var(--surface);border-radius:10px;padding:8px 10px;font-size:10.5px;color:var(--sub);border:1px solid var(--border);border-top:3px solid var(--accent);box-shadow:0 2px 6px rgba(0,0,0,.05);}.kpi b{display:block;font-size:18px;color:var(--text);}
+.rep{display:grid;grid-template-columns:4px 74px 1fr 64px 14px;align-items:center;gap:8px;padding:9px 12px 9px 0;border-bottom:1px solid var(--border);background:var(--surface);font-size:12px;cursor:pointer;}
+.rep.ab{background:var(--bg);}.rep .c{align-self:stretch;min-height:32px;background:var(--accent);}.rep .fo{font-family:monospace;font-weight:700;font-size:11px;}.rep .eq{min-width:0;}.rep .eq b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}.rep .eq small{color:var(--sub);font-size:11px;}.rep .fe{font-size:11px;color:var(--sub);text-align:right;}
+.det{background:var(--bg);padding:10px 14px 12px 18px;font-size:12.5px;line-height:1.6;border-bottom:1px solid var(--border);}
+.req{margin-top:6px;padding:6px 9px;border-radius:8px;background:#fef3c7;color:#92400e;font-size:12px;}
+.line{display:flex;align-items:center;gap:6px;padding:7px 0;border-bottom:1px solid var(--border);font-size:13px;}
+.del{background:#fee2e2;color:var(--red);border:none;border-radius:7px;padding:5px 9px;cursor:pointer;font-size:12px;font-weight:700;}
+/* Roll */
+#view-roll{padding:14px 16px calc(var(--nav-h) + 16px)}
+.rx-head{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#0f766e,#115e59);color:#fff;border-radius:14px;padding:10px 16px;margin-bottom:10px}
+.rx-head h2{margin:0;font-size:16px}.rx-head .s{font-size:12px;opacity:.8;margin-top:2px}
+.rx-nav{margin-left:auto;display:flex;gap:6px;align-items:center}.rx-nav button,.rx-nav select{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;width:auto}.rx-nav select option{color:#111}.rx-nav button:disabled{opacity:.35}
+.rx-kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:10px}
+.rx-k{background:var(--surface);border-radius:12px;padding:8px 12px;box-shadow:0 1px 3px rgba(0,0,0,.08);border-left:4px solid #94a3b8}.rx-k b{display:block;font-size:20px}.rx-k span{font-size:11px;color:var(--sub);text-transform:uppercase}
+.rx-k.g{border-color:#16a34a}.rx-k.o{border-color:#ea580c}.rx-k.r{border-color:#dc2626}.rx-k.b{border-color:#2563eb}
+.rx-card{background:var(--surface);border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);overflow:auto}
+table.rx{border-collapse:separate;border-spacing:0;width:100%;font-size:12px}
+.rx th{background:var(--bg);color:var(--sub);font-weight:600;padding:6px 0;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:1}
+.rx th.hoy{background:var(--accent);color:#fff}
+.rx td{border-bottom:1px solid var(--border);text-align:center;height:26px;min-width:32px}
+.rx tbody tr:not(.cat):nth-child(even) td:not(.hoy){background:rgba(0,0,0,.022);}
+[data-theme="dark"] .rx tbody tr:not(.cat):nth-child(even) td:not(.hoy){background:rgba(255,255,255,.025);}
+.rx td.hoy{background:rgba(15,118,110,.11)!important;border-left:1.5px solid rgba(15,118,110,.35);border-right:1.5px solid rgba(15,118,110,.35);}
+.rx .eq{text-align:left;padding:0 10px;white-space:nowrap;min-width:190px;position:sticky;left:0;background:var(--surface);z-index:1}
+.rx tr.cat td{background:var(--bg);text-align:left;font-weight:700;font-size:11px;text-transform:uppercase;color:var(--sub);height:24px;padding-left:10px}
+.cx{display:inline-flex;align-items:center;justify-content:center;width:24px;height:20px;border-radius:6px;font-size:11px;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.18);}
+.cx.pr{background:#C99700;color:#fff}.cx.ok{background:#16a34a;color:#fff}.cx.late{background:#ea580c;color:#fff}.cx.no{background:#dc2626;color:#fff}.cx.x{background:#7c3aed;color:#fff}
+.rx-ley{display:flex;gap:14px;flex-wrap:wrap;padding:10px 14px;font-size:11px;color:var(--sub);border-top:1px solid var(--border)}.rx-ley span{display:inline-flex;align-items:center;gap:6px}
+#savebar{position:fixed;left:0;right:0;bottom:var(--nav-h);background:var(--surface);border-top:1px solid var(--border);padding:8px 12px;display:none;gap:8px;align-items:center;z-index:20;}
+#savebar.show{display:flex;}#savebar span{flex:1;font-size:12px;font-weight:700;color:var(--amber);}
+#foto-menu{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:120;}
+.fm-box{background:var(--surface);width:100%;max-width:420px;border-radius:16px 16px 0 0;padding:16px;display:flex;flex-direction:column;gap:8px;}
+#toast{position:fixed;bottom:calc(var(--nav-h) + 70px);left:50%;transform:translateX(-50%);background:#1a1d23;color:#fff;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:600;z-index:99;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap;}
+#toast.show{opacity:1;}
+@media(max-width:700px){.rx-kpis{grid-template-columns:repeat(2,1fr)}.rx .eq{min-width:150px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <a href="./" onclick="try{sessionStorage.removeItem('mtto-area')}catch(e){}" title="Volver a la portada">‹</a>
+    <h1>Mtto Eléctrico / Autom. – MRT <small>e1</small></h1>
+    <div class="tz"><button id="tz-menos" onclick="tzCambia(-1)"><small>A</small>−</button><button id="tz-mas" onclick="tzCambia(1)">A+</button></div>
+    <span class="turno" id="turno-badge">T1</span>
+    <div id="sync-dot" title="Sin conexión"></div>
+    <button id="theme-btn" onclick="toggleTheme()">☀️</button>
+  </div>
+  <div id="views">
+    <div class="view active" id="view-home"></div>
+    <div class="view" id="view-form"></div>
+    <div class="view" id="view-roll"></div>
+    <div class="view" id="view-reports"></div>
+    <div class="view" id="view-admin"></div>
+  </div>
+  <div id="savebar"><span>Cambios sin guardar</span>
+    <button class="btn btn-ghost btn-sm" onclick="descartar()">Descartar</button>
+    <button class="btn btn-primary btn-sm" id="btn-save" onclick="guardar()">Guardar en Supabase</button>
+  </div>
+  <nav id="nav">
+    <button class="nav-btn active" data-view="home" onclick="showView('home')"><svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Hoy</button>
+    <button class="nav-btn" data-view="roll" onclick="showView('roll')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>Roll</button>
+    <button class="nav-btn" data-view="reports" onclick="showView('reports')"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Reportes</button>
+    <button class="nav-btn" data-view="admin" onclick="showView('admin')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v3M12 20v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M1 12h3M20 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Admin</button>
+  </nav>
+</div>
+<div id="foto-menu" onclick="if(event.target===this)cerrarFotoMenu()"><div class="fm-box"><b>Agregar foto</b>
+  <button class="btn btn-primary w100" onclick="elegirFoto('camara')">📷 Tomar con la cámara</button>
+  <button class="btn btn-ghost w100" onclick="elegirFoto('galeria')">🖼 Elegir de la galería</button>
+  <button class="btn w100" style="background:none;color:var(--sub)" onclick="cerrarFotoMenu()">Cancelar</button>
+</div></div>
+<div id="toast"></div>
+
+<script>
+const SB_URL='https://ewgcufflruljsemexded.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3Z2N1ZmZscnVsanNlbWV4ZGVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg5OTkwNDgsImV4cCI6MjEwNDU3NTA0OH0.K3agZNVCCYbp6qDNLQjZKvCv_jTbVDvdSAAdtSErKBM';
+const SB_H={'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};
+const SB_BUCKET='evidencias_gammas';
+const CATS=['Potencia','Motores','Instrumentacion'];
+const CAT_LBL={Potencia:'Potencia (Subestaciones / CCM)',Motores:'Motores y VFD',Instrumentacion:'Instrumentación y PLC'};
+const MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const DIA=86400000;
+
+const DEFAULT_CFG={
+  startDate:'2026-12-01',cycleDays:15,equiposPorDia:2,turno1Start:7,turno2Start:19,adminPin:'8520',
+  usuarios:[
+    {nombre:'Ing. Instrumentación T1',puesto:'Automatización',password:'1234'},
+    {nombre:'Técnico Eléctrico T1',puesto:'Potencia y Control',password:'1234'}
+  ],
+  equipos:[
+    {id:'SUB-01',nombre:'Subestación Principal 13.8 kV / 480 V',categoria:'Potencia',area:'Subestación General',enCiclo:true},
+    {id:'CCM-01',nombre:'CCM Trituración',categoria:'Potencia',area:'Trituración',enCiclo:true},
+    {id:'CCM-02',nombre:'CCM Molienda',categoria:'Potencia',area:'Molienda',enCiclo:true},
+    {id:'CCM-03',nombre:'CCM Lixiviación y Bombeo',categoria:'Potencia',area:'Lixiviación',enCiclo:true},
+    {id:'VFD-ML1',nombre:'Variador Media Tensión Molino #1',categoria:'Motores',area:'Molino #1',enCiclo:true},
+    {id:'VFD-ML2',nombre:'Variador Media Tensión Molino #2',categoria:'Motores',area:'Molino #2',enCiclo:true},
+    {id:'VFD-BW1',nombre:'Variador Bombas Warman Molino 1',categoria:'Motores',area:'Bombeo',enCiclo:true},
+    {id:'PLC-01',nombre:'Gabinete PLC Principal y Red Profinet/EtherNet',categoria:'Instrumentacion',area:'Cuarto de Control',enCiclo:true},
+    {id:'PES-01',nombre:'Pesómetro Dinámico Banda Alimentación Molinos',categoria:'Instrumentacion',area:'Molienda',enCiclo:true},
+    {id:'FLJ-01',nombre:'Flujómetro Magnético y Densímetro Ciclones',categoria:'Instrumentacion',area:'Clasificación',enCiclo:true},
+    {id:'PH-01',nombre:'Transmisores pH / ORP Circuito Lixiviación',categoria:'Instrumentacion',area:'Lixiviación',enCiclo:true},
+    {id:'NIV-01',nombre:'Sensores Ultrasónicos de Nivel Tanques 1-6',categoria:'Instrumentacion',area:'Lixiviación',enCiclo:true}
+  ],
+  items:{
+    Potencia:[
+      'Termografía en barras, interruptores y acometidas (sin puntos calientes)',
+      'Lectura de voltajes entre fases y balanceo de corrientes',
+      'Estado de transformador: nivel/temperatura aceite y sílica gel',
+      'Limpieza dieléctrica y hermeticidad de gabinetes CCM',
+      'Estado de ventiladores, extractores y filtros de tableros',
+      'Verificación de bancos de capacitores y factor de potencia',
+      'Continuidad y apriete en sistema de puesta a tierra',
+      'Prueba de alumbrado de emergencia y señalización'
+    ],
+    Motores:[
+      'Inspección termográfica en caja de bornes y carcasa del motor',
+      'Medición de amperaje por fase vs corriente nominal (FLA)',
+      'Limpieza y revisión de ventiladores/filtros en gabinete VFD',
+      'Revisión de historial de alarmas y fallas en display del VFD',
+      'Apriete de terminales de potencia y cableado apantallado de control',
+      'Prueba de enclavamientos de seguridad (Pull-cords y Paro de Emergencia)',
+      'Estado de canalizaciones, glándulas y tierra física del motor',
+      'Prueba de aislamiento (Megger) si aplica parada programada'
+    ],
+    Instrumentacion:[
+      'Verificación de fuentes de poder 24 VDC y respaldo UPS del PLC',
+      'Estado de LEDs de diagnóstico en CPU PLC, módulos I/O y switches',
+      'Respaldo (Backup) vigente de lógica PLC y pantallas HMI/SCADA',
+      'Verificación de cero y span / calibración del instrumento de campo',
+      'Limpieza de sensor / electrodo / celda de carga (sin incrustación)',
+      'Integridad de señal 4-20 mA / HART o comunicación industrial en SCADA',
+      'Hermeticidad de cajas de conexión y prensacables en campo',
+      'Prueba de lazo de control y respuesta de válvula/actuador asociado'
+    ]
+  }
+};
+
+let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)),draft=JSON.parse(JSON.stringify(DEFAULT_CFG)),remoteAt=null;
+let revisiones=[],FORM=null,cicloVer=null,rollCat='',repTab='revisiones',repOpen=null,repF={cat:'',eq:'',desde:'',hasta:''},curTab='config',curCat='Potencia';
+const $=id=>document.getElementById(id);
+const clone=o=>JSON.parse(JSON.stringify(o));
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function lsGet(k){try{return JSON.parse(localStorage.getItem(k));}catch(_){return null;}}
+function lsSet(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(_){}}
+function dateStr(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function parseISO(s){const p=String(s).split('-').map(Number);return new Date(p[0],p[1]-1,p[2]);}
+function addDays(s,n){const d=parseISO(s);d.setDate(d.getDate()+n);return dateStr(d);}
+function diffDays(a,b){return Math.round((parseISO(b)-parseISO(a))/DIA);}
+function todayStr(){return dateStr(new Date());}
+function fmtFecha(iso){const p=String(iso||'').split('-').map(Number);return p.length===3&&p[0]?`${p[2]}-${MES[p[1]-1]}-${String(p[0]).slice(2)}`:'—';}
+function toast(msg,ok=true){const el=$('toast');el.textContent=msg;el.style.background=ok?'#16a34a':'#dc2626';el.classList.add('show');setTimeout(()=>el.classList.remove('show'),2400);}
+function setDot(ok){const d=$('sync-dot');d.className=ok?'ok':'bad';d.title=ok?'En línea':'Sin conexión';}
+
+const TZ=[.85,1,1.15,1.3,1.5];
+function tzAplica(i){i=Math.max(0,Math.min(TZ.length-1,i));document.documentElement.style.setProperty('--tz',TZ[i]);lsSet('elc-tz',i);const m=$('tz-menos'),p=$('tz-mas');if(m){m.disabled=i===0;p.disabled=i===TZ.length-1;}}
+function tzCambia(d){const g=lsGet('elc-tz');tzAplica((typeof g==='number'?g:1)+d);}
+function applyTheme(t){if(t)document.documentElement.setAttribute('data-theme',t);else document.documentElement.removeAttribute('data-theme');const dark=t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches);$('theme-btn').textContent=dark?'🌙':'☀️';}
+function toggleTheme(){const cur=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');const nx=cur==='dark'?'light':'dark';try{localStorage.setItem('gamas-theme',nx);}catch(_){}applyTheme(nx);}
+document.addEventListener('DOMContentLoaded',()=>{applyTheme((()=>{try{return localStorage.getItem('gamas-theme');}catch(_){return null;}})());const g=lsGet('elc-tz');tzAplica(typeof g==='number'?g:1);});
+
+let _db=null;
+function idb(){if(_db)return Promise.resolve(_db);return new Promise((res,rej)=>{const rq=indexedDB.open('electrico-mrt',1);rq.onupgradeneeded=()=>{const d=rq.result;if(!d.objectStoreNames.contains('revisiones'))d.createObjectStore('revisiones',{keyPath:'id'});if(!d.objectStoreNames.contains('fotos'))d.createObjectStore('fotos',{keyPath:'id'});};rq.onsuccess=()=>{_db=rq.result;res(_db);};rq.onerror=()=>rej(rq.error);});}
+async function dbOp(s,m,fn){const d=await idb();return new Promise((res,rej)=>{const tx=d.transaction(s,m);const r=fn(tx.objectStore(s));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error);});}
+const dbPut=(s,v)=>dbOp(s,'readwrite',st=>st.put(v)).catch(()=>{});
+const dbDel=(s,k)=>dbOp(s,'readwrite',st=>st.delete(k)).catch(()=>{});
+const dbAll=s=>dbOp(s,'readonly',st=>st.getAll()).catch(()=>[]);
+
+async function sbLeerConfig(){const r=await fetch(SB_URL+'/rest/v1/electrico_config?key=eq.global&select=value,updated_at',{headers:SB_H,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const rows=await r.json();if(!rows.length)throw new Error('Sin fila');return rows[0];}
+async function sbGuardarConfig(value){const now=new Date().toISOString();const r=await fetch(SB_URL+'/rest/v1/electrico_config?key=eq.global',{method:'PATCH',headers:{...SB_H,'Prefer':'return=representation'},body:JSON.stringify({value,updated_at:now})});if(!r.ok)throw new Error('HTTP '+r.status);const rows=await r.json();return rows[0].updated_at;}
+async function cargar(){
+  const cache=lsGet('elc-config');if(cache&&cache.value){cfg={...clone(DEFAULT_CFG),...cache.value};remoteAt=cache.updated_at;}
+  try{const row=await sbLeerConfig();cfg={...clone(DEFAULT_CFG),...row.value};remoteAt=row.updated_at;lsSet('elc-config',row);setDot(true);}catch(_){setDot(false);}
+  if(JSON.stringify(cfg)!==JSON.stringify(draft))draft=clone(cfg);
+  pintarActual();
+}
+
+let _sync=false;
+async function syncTodo(){
+  if(_sync)return;_sync=true;
+  try{
+    for(const r of revisiones.filter(x=>x.pending)){
+      const row={id:r.id,equipo_id:r.equipoId,equipo_nombre:r.equipoNombre,categoria:r.categoria,tipo:r.tipo,turno:r.turno,tecnico:r.tecnico,fecha:r.fecha,mediciones:r.mediciones||{},items:r.items,observaciones:r.observaciones,necesidades:r.necesidades,saved_at:new Date(r.savedAt).toISOString()};
+      const res=await fetch(SB_URL+'/rest/v1/electrico_revisiones?on_conflict=id',{method:'POST',headers:{...SB_H,'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(row)});
+      if(res.ok){r.pending=false;await dbPut('revisiones',r);setDot(true);}else{setDot(false);break;}
+    }
+    const res=await fetch(SB_URL+'/rest/v1/electrico_revisiones?select=*&order=saved_at.desc&limit=3000',{headers:SB_H,cache:'no-store'});
+    if(res.ok){
+      setDot(true);const rows=await res.json();
+      for(const w of rows){
+        const r={id:w.id,equipoId:w.equipo_id,equipoNombre:w.equipo_nombre,categoria:w.categoria,tipo:w.tipo,turno:w.turno,tecnico:w.tecnico,fecha:w.fecha,mediciones:w.mediciones||{},items:w.items||[],observaciones:w.observaciones||'',necesidades:w.necesidades||'',savedAt:new Date(w.saved_at).getTime()||0,pending:false};
+        const i=revisiones.findIndex(z=>z.id===r.id);
+        if(i<0){revisiones.push(r);await dbPut('revisiones',r);}else if(!revisiones[i].pending&&r.savedAt>revisiones[i].savedAt){revisiones[i]=r;await dbPut('revisiones',r);}
+      }
+    }
+    for(const j of await dbAll('fotos')){
+      const base=`electrico/${j.insId}_i${j.item}_${j.slot}`;
+      const up=async(p,d)=>{const [h,b]=d.split(',');const bin=atob(b);const a=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)a[k]=bin.charCodeAt(k);const res=await fetch(`${SB_URL}/storage/v1/object/${SB_BUCKET}/${p}`,{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'image/jpeg','x-upsert':'true'},body:new Blob([a],{type:'image/jpeg'})});return res.ok;};
+      if(!(await up(base+'_full.jpg',j.full)&&await up(base+'_thumb.jpg',j.thumb)))break;
+      const r=revisiones.find(x=>x.id===j.insId);
+      if(r&&r.items[j.item]){r.items[j.item].f=r.items[j.item].f||{};r.items[j.item].f[j.slot]={url:`${SB_URL}/storage/v1/object/public/${SB_BUCKET}/${base}_full.jpg`,thumb:`${SB_URL}/storage/v1/object/public/${SB_BUCKET}/${base}_thumb.jpg`,status:'ok'};r.pending=true;r.savedAt=Date.now();await dbPut('revisiones',r);}
+      await dbDel('fotos',j.id);
+    }
+  }finally{_sync=false;}
+  pintarActual();
+}
+
+function getTurno(){const h=new Date().getHours();return(h>=cfg.turno1Start&&h<cfg.turno2Start)?1:2;}
+function usuario(){try{return sessionStorage.getItem('elc-user')||null;}catch(_){return null;}}
+function isAdmin(){try{return sessionStorage.getItem('elc-admin')==='1';}catch(_){return false;}}
+function diasDeEquipos(d){const m={};let k=0;const pd=Math.max(1,d.equiposPorDia|0);d.equipos.forEach(e=>{if(e.enCiclo!==false){m[e.id]=Math.floor(k/pd)+1;k++;}});return{m,total:k};}
+function cicloDe(fecha){const i=diffDays(cfg.startDate,fecha);return i<0?null:Math.floor(i/cfg.cycleDays);}
+function inicioCiclo(c){return addDays(cfg.startDate,c*cfg.cycleDays);}
+function fechaProgramada(eqId,c){const dia=diasDeEquipos(cfg).m[eqId];return(!dia||dia>cfg.cycleDays)?null:addDays(inicioCiclo(c),dia-1);}
+function fechaProgDe(r){return r.tipo==='normal'?r.fecha:(r.tipo&&r.tipo.startsWith('atrasada|')?r.tipo.split('|')[1]:null);}
+function revDe(eqId,fp){return revisiones.find(r=>r.equipoId===eqId&&(fechaProgDe(r)===fp||r.fecha===fp));}
+function getAtrasadas(){const hoy=todayStr(),m=new Map();for(let i=30;i>=1;i--){const d=addDays(hoy,-i),c=cicloDe(d);if(c===null)continue;cfg.equipos.filter(e=>e.enCiclo!==false).forEach(e=>{if(fechaProgramada(e.id,c)===d&&!revDe(e.id,d)&&!m.has(e.id))m.set(e.id,{e,fp:d});});}return[...m.values()].sort((a,b)=>a.fp.localeCompare(b.fp));}
+
+function showView(v){
+  document.querySelectorAll('.view').forEach(el=>el.classList.toggle('active',el.id==='view-'+v));
+  document.querySelectorAll('.nav-btn').forEach(el=>el.classList.toggle('active',el.dataset.view===v));
+  $('nav').style.display=v==='form'?'none':'flex';
+  $('savebar').classList.toggle('show',v==='admin'&&isAdmin()&&JSON.stringify(cfg)!==JSON.stringify(draft));
+  pintarActual();
+}
+function pintarActual(){
+  const v=document.querySelector('.view.active');if(!v)return;
+  if(v.id==='view-home')renderHome();else if(v.id==='view-form')renderForm();else if(v.id==='view-roll')renderRoll();else if(v.id==='view-reports')renderReports();else if(v.id==='view-admin')renderAdmin();
+}
+
+function doLogin(){const n=$('lg-user').value,p=$('lg-pass').value;const u=(cfg.usuarios||[]).find(x=>x.nombre===n);if(!u||String(u.password)!==p){$('lg-err').textContent='Nombre o contraseña incorrectos';return;}try{sessionStorage.setItem('elc-user',n);}catch(_){}renderHome();}
+function logout(){if(FORM&&!confirm('Hay una rutina abierta sin guardar. ¿Salir?'))return;FORM=null;try{sessionStorage.removeItem('elc-user');}catch(_){}renderHome();}
+
+function renderHome(){
+  const v=$('view-home'),t=getTurno();$('turno-badge').textContent=t===1?'T1 · Día':'T2 · Noche';
+  const u=usuario();
+  if(!u){v.innerHTML=`<div class="login"><h3>Mtto Eléctrico / Automatización</h3><p>Entra con tu usuario y contraseña para registrar gamas de potencia, motores o instrumentación.</p>
+    <div class="field"><label>Técnico / Ingeniero</label><select id="lg-user"><option value="">— Selecciona tu nombre —</option>${cfg.usuarios.map(x=>`<option>${esc(x.nombre)}</option>`).join('')}</select></div>
+    <div class="field"><label>Contraseña</label><input type="password" id="lg-pass" onkeydown="if(event.key==='Enter')doLogin()"></div>
+    <button class="btn btn-primary w100" onclick="doLogin()">Entrar</button><div id="lg-err" style="color:var(--red);font-size:12px;margin-top:8px"></div></div>`;return;}
+  const hoy=todayStr(),c=cicloDe(hoy),deHoy=c===null?[]:cfg.equipos.filter(e=>e.enCiclo!==false&&fechaProgramada(e.id,c)===hoy),atr=c===null?[]:getAtrasadas();
+  const hechasHoy=deHoy.filter(e=>revDe(e.id,hoy)).length,pctTurno=deHoy.length?Math.round((hechasHoy/deHoy.length)*100):100;
+  let h=`<div id="mec-bar"><b>${esc(u)}</b><button onclick="logout()">Salir</button></div>`;
+  h+=`<div class="turno-prog-card"><div class="turno-prog-top"><b>Progreso del Turno · ${fmtFecha(hoy)}</b><span class="turno-prog-pct">${hechasHoy}/${deHoy.length} (${pctTurno}%)</span></div><div class="turno-prog-bar"><div class="turno-prog-fill" style="width:${pctTurno}%"></div></div></div>`;
+  if(atr.length){
+    h+=`<div class="aviso rojo"><b>⏰ ${atr.length} rutina(s) atrasada(s)</b><span>${atr.slice(0,3).map(x=>esc(x.e.id)+' ('+fmtFecha(x.fp)+')').join(', ')}</span></div>
+      <div class="sh rojo">⏰ Atrasadas pendientes · ${atr.length}</div>`+
+      atr.map(x=>`<div class="card eq-card ${esc(x.e.categoria)}" onclick="abrirForm('${esc(x.e.id)}','atrasada|${x.fp}')"><div class="eq-h"><span class="eid">${esc(x.e.id)}</span><b>${esc(x.e.nombre)}</b><span class="tag t-no">Tocaba ${fmtFecha(x.fp)}</span></div><div class="eq-s">${esc(CAT_LBL[x.e.categoria]||x.e.categoria)} · ${esc(x.e.area||'')}</div></div>`).join('');
+  }
+  h+=`<div class="sh">⚡ Programados hoy · ${fmtFecha(hoy)} · ${deHoy.length}</div>`;
+  h+=deHoy.length?deHoy.map(e=>{const r=revDe(e.id,hoy);return`<div class="card eq-card ${esc(e.categoria)}${r?' done':''}" ${r?'':`onclick="abrirForm('${esc(e.id)}','normal')"`}><div class="eq-h"><span class="eid">${esc(e.id)}</span><b>${esc(e.nombre)}</b>${r?'<span class="tag t-comp">✔ Completado</span>':'<span class="tag t-prog">Iniciar →</span>'}</div><div class="eq-s">${esc(CAT_LBL[e.categoria]||e.categoria)} · ${esc(e.area||'')}${r?' · '+esc(r.tecnico):''}</div></div>`;}).join(''):'<div class="card eq-s">Hoy no hay rutinas programadas.</div>';
+  h+=`<button id="btn-extra" onclick="$('extra-box').innerHTML='<div class=card><label>Activo / Lazo</label><select id=ex-eq>'+cfg.equipos.map(e=>'<option value='+esc(e.id)+'>'+esc(e.id)+' · '+esc(e.nombre)+'</option>').join('')+'</select><button class=\'btn btn-primary w100\' style=margin-top:8px onclick=abrirForm($(\'ex-eq\').value,\'extra\')>Iniciar intervención extra</button></div>'">＋ Intervención extra (fuera de programa)</button><div id="extra-box"></div>
+    <button id="btn-share" onclick="compartirTurno()">📤 Compartir resumen del turno</button>`;
+  v.innerHTML=h;
+}
+
+function abrirForm(eqId,tipo){if(!usuario()){toast('Primero inicia sesión',false);return;}const e=cfg.equipos.find(x=>x.id===eqId);if(!e)return;const its=cfg.items[e.categoria]||[];FORM={eq:e,tipo,loto:false,med:{v_amp:'',tempMax:'',valInst:''},items:its.map(n=>({n,e:'',c:'',nf:{}})),obs:'',nec:''};showView('form');}
+function renderForm(){
+  const v=$('view-form');if(!FORM){v.innerHTML='';return;}const f=FORM,e=f.eq;
+  const medHtml=e.categoria==='Instrumentacion'
+    ?`<div class="pad two"><div><label>Lectura Campo vs SCADA</label><input type="text" placeholder="Ej. 45.2 vs 45.1 t/h" value="${esc(f.med.valInst)}" oninput="FORM.med.valInst=this.value"></div><div><label>Temp. Gabinete / Fuente 24V</label><input type="text" placeholder="Ej. 28°C / 24.1V" value="${esc(f.med.tempMax)}" oninput="FORM.med.tempMax=this.value"></div></div>`
+    :`<div class="pad two"><div><label>Corriente / Voltaje</label><input type="text" placeholder="Ej. 142 A / 481 V" value="${esc(f.med.v_amp)}" oninput="FORM.med.v_amp=this.value"></div><div><label>Temp. Máx. Termografía (°C)</label><input type="number" step="0.1" placeholder="Ej. 46.5" value="${esc(f.med.tempMax)}" oninput="FORM.med.tempMax=this.value"></div></div>`;
+  v.innerHTML=`<div id="form-top"><button onclick="if(confirm('¿Salir sin guardar?')){FORM=null;showView('home');}">‹</button><b>${esc(e.id)} · ${esc(e.nombre)}</b></div>
+    <div id="form-meta"><span class="tag t-prog">${esc(CAT_LBL[e.categoria]||e.categoria)}</span><span class="tag" style="background:var(--bg);color:var(--sub)">${fmtFecha(todayStr())} · T${getTurno()}</span></div>
+    <label class="loto-box"><input type="checkbox" ${f.loto?'checked':''} onchange="FORM.loto=this.checked">Confirmo protocolo de seguridad eléctrica (Arc Flash / LOTO / EPP dieléctrico).</label>
+    ${medHtml}
+    <div class="grp-it">Checklist · ${esc(e.categoria)} · ✔ bueno · ~ regular · ✘ malo</div>
+    ${f.items.map((it,i)=>`<div class="it-row"><div class="it-top"><span>${i+1}. ${esc(it.n)}</span><div class="it-btns">
+      ${['B','R','M'].map(k=>`<button class="it-btn ${it.e===k?'s'+k:''}" onclick="FORM.items[${i}].e=FORM.items[${i}].e==='${k}'?'':'${k}';renderForm()">${k==='B'?'✔':k==='R'?'~':'✘'}</button>`).join('')}</div></div>
+      ${it.e==='M'||it.e==='R'?`<input type="text" placeholder="¿Qué se encontró?" value="${esc(it.c)}" oninput="FORM.items[${i}].c=this.value">`:''}
+      ${it.e==='M'?`<div class="fotos">${['antes','despues'].map(sl=>`<div class="foto" onclick="pedirFoto(x=>tomarFotoIt(${i},'${sl}',x))">${it.nf[sl]?`<img src="${it.nf[sl]}"><button class="q" onclick="event.stopPropagation();delete FORM.items[${i}].nf['${sl}'];renderForm()">✕</button>`:`📷<span>${sl==='antes'?'Antes':'Después'}</span>`}</div>`).join('')}</div>`:''}</div>`).join('')}
+    <div class="pad"><label>Comentarios técnicos / Respaldo PLC</label><textarea oninput="FORM.obs=this.value">${esc(f.obs)}</textarea></div>
+    <div class="pad"><label>Refacciones / Sensores a requisitar</label><textarea oninput="FORM.nec=this.value">${esc(f.nec)}</textarea></div>
+    <div class="pad"><div id="f-err" style="color:var(--red);font-size:12px;margin-bottom:6px"></div><button class="btn btn-green w100" id="f-save" onclick="guardarRevision()">Guardar rutina</button></div>`;
+}
+
+let _fotoCb=null;
+function pedirFoto(cb){_fotoCb=cb;$('foto-menu').style.display='flex';}
+function cerrarFotoMenu(){$('foto-menu').style.display='none';_fotoCb=null;}
+function elegirFoto(o){const cb=_fotoCb;cerrarFotoMenu();if(!cb)return;const inp=document.createElement('input');inp.type='file';inp.accept='image/*';if(o==='camara')inp.capture='environment';inp.onchange=()=>{if(inp.files&&inp.files[0])cb(inp.files[0]);};inp.click();}
+function leerImagen(file,max,q){return new Promise((res,rej)=>{const fr=new FileReader();fr.onload=e=>{const im=new Image();im.onload=()=>{let w=im.width,h=im.height;if(w>h){if(w>max){h=Math.round(h*max/w);w=max;}}else if(h>max){w=Math.round(w*max/h);h=max;}const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);res(c.toDataURL('image/jpeg',q));};im.src=e.target.result;};fr.readAsDataURL(file);});}
+async function tomarFotoIt(i,sl,file){FORM.items[i].nf[sl]=await leerImagen(file,1000,.8);renderForm();}
+async function hacerThumb(full){const im=new Image();await new Promise(z=>{im.onload=z;im.src=full;});const k=150/Math.max(im.width,im.height);const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7);}
+
+async function guardarRevision(){
+  const f=FORM,e=f.eq;
+  if(!f.loto){$('f-err').textContent='Confirma el protocolo de seguridad eléctrica / LOTO.';return;}
+  const falta=f.items.filter(i=>!i.e).length;
+  if(falta){$('f-err').textContent=`Faltan ${falta} punto(s) del checklist.`;return;}
+  const b=$('f-save');b.disabled=true;b.textContent='Guardando…';
+  const id='elc-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7),hoy=todayStr(),quien=usuario();
+  const itemsClean=[];
+  for(let k=0;k<f.items.length;k++){
+    const it=f.items[k],o={n:it.n,e:it.e,c:it.c.trim()};
+    for(const sl of ['antes','despues'])if(it.nf[sl]){o.f=o.f||{};o.f[sl]={status:'pendiente'};await dbPut('fotos',{id:`${id}_i${k}_${sl}`,insId:id,item:k,slot:sl,full:it.nf[sl],thumb:await hacerThumb(it.nf[sl])});}
+    itemsClean.push(o);
+  }
+  const r={id,equipoId:e.id,equipoNombre:e.nombre,categoria:e.categoria,tipo:f.tipo,turno:getTurno(),tecnico:quien,fecha:hoy,mediciones:f.med,items:itemsClean,observaciones:f.obs.trim(),necesidades:f.nec.trim(),savedAt:Date.now(),pending:true};
+  revisiones.push(r);await dbPut('revisiones',r);FORM=null;toast('✔ Rutina guardada');showView('home');syncTodo();
+}
+
+function renderRoll(){
+  const v=$('view-roll'),hoy=todayStr(),cHoy=cicloDe(hoy);if(cicloVer===null)cicloVer=Math.max(0,cHoy===null?0:cHoy);
+  const ini=inicioCiclo(cicloVer),dias=[...Array(cfg.cycleDays)].map((_,i)=>addDays(ini,i)),fin=dias[dias.length-1];
+  const eqs=cfg.equipos.filter(e=>e.enCiclo!==false&&(!rollCat||e.categoria===rollCat));
+  let prog=0,ok=0,late=0,no=0;
+  const filas=eqs.map(e=>{const fp=fechaProgramada(e.id,cicloVer),r=fp&&revDe(e.id,fp);let st='';if(fp){prog++;if(r){if(r.tipo==='normal'){ok++;st='ok';}else{late++;st='late';}}else if(fp<hoy){no++;st='no';}else st='pr';}return{e,fp,st};});
+  const base=ok+late+no,pct=base>0?Math.round((ok+late)/base*100):null;
+  const PIP={ok:'<span class="cx ok">✓</span>',late:'<span class="cx late">A</span>',no:'<span class="cx no">✕</span>',pr:'<span class="cx pr"></span>'};
+  let cat=null;
+  v.innerHTML=`<div class="rx-head"><div><h2>Plan Quincenal · Mtto Eléctrico y Automatización</h2><div class="s">Ciclo ${cicloVer+1} · ${fmtFecha(ini)} al ${fmtFecha(fin)}</div></div>
+    <div class="rx-nav"><button onclick="cicloVer=Math.max(0,cicloVer-1);renderRoll()" ${cicloVer===0?'disabled':''}>‹</button><button onclick="cicloVer++;renderRoll()">›</button>
+    <select onchange="rollCat=this.value;renderRoll()"><option value="">Todas las especialidades</option>${CATS.map(k=>`<option value="${k}" ${k===rollCat?'selected':''}>${CAT_LBL[k]}</option>`).join('')}</select></div></div>
+    <div class="rx-kpis"><div class="rx-k b"><span>Programadas</span><b>${prog}</b></div><div class="rx-k g"><span>En fecha</span><b>${ok}</b></div><div class="rx-k o"><span>Atrasadas</span><b>${late}</b></div><div class="rx-k r"><span>Pendientes</span><b>${no}</b></div><div class="rx-k g"><span>Cumplimiento</span><b>${pct===null?'—':pct+' %'}</b></div></div>
+    <div class="rx-card"><table class="rx"><tr><th class="eq">Activo / Lazo</th>${dias.map(d=>`<th class="${d===hoy?'hoy':''}">${parseISO(d).getDate()}</th>`).join('')}</tr>
+    ${filas.map(f=>{let pre='';if(f.e.categoria!==cat){cat=f.e.categoria;pre=`<tr class="cat"><td colspan="${dias.length+1}"><span class="chip c-${esc(cat)}"></span> ${esc(CAT_LBL[cat]||cat)}</td></tr>`;}return pre+`<tr><td class="eq"><b>${esc(f.e.id)}</b> · ${esc(f.e.nombre)}</td>${dias.map(d=>`<td class="${d===hoy?'hoy':''}">${d===f.fp?(PIP[f.st]||''):''}</td>`).join('')}</tr>`;}).join('')}
+    </table><div class="rx-ley"><span><span class="cx pr"></span>Programada</span><span><span class="cx ok">✓</span>En fecha</span><span><span class="cx late">A</span>Atrasada</span><span><span class="cx no">✕</span>Pendiente</span></div></div>`;
+}
+
+function renderReports(){
+  const v=$('view-reports');if(!repF.desde){const d=new Date();repF.desde=dateStr(new Date(d.getFullYear(),d.getMonth(),1));repF.hasta=todayStr();}
+  const L=revisiones.filter(r=>(!repF.cat||r.categoria===repF.cat)&&(!repF.eq||r.equipoId===repF.eq)&&(!repF.desde||r.fecha>=repF.desde)&&(!repF.hasta||r.fecha<=repF.hasta)).sort((a,b)=>b.savedAt-a.savedAt);
+  let h=`<div class="tabs">${[['revisiones','Bitácora'],['req','📦 Requisiciones']].map(([k,t])=>`<div class="${repTab===k?'on':''}" onclick="repTab='${k}';renderReports()">${t}</div>`).join('')}</div>
+    <div class="rfil"><select onchange="repF.cat=this.value;repF.eq='';renderReports()"><option value="">Todas las especialidades</option>${CATS.map(k=>`<option value="${k}" ${k===repF.cat?'selected':''}>${CAT_LBL[k]}</option>`).join('')}</select>
+    <select onchange="repF.eq=this.value;renderReports()"><option value="">Todos los activos</option>${cfg.equipos.filter(e=>!repF.cat||e.categoria===repF.cat).map(e=>`<option value="${esc(e.id)}" ${e.id===repF.eq?'selected':''}>${esc(e.id)} · ${esc(e.nombre)}</option>`).join('')}</select>
+    <input type="date" value="${repF.desde}" onchange="repF.desde=this.value;renderReports()"><input type="date" value="${repF.hasta}" onchange="repF.hasta=this.value;renderReports()"></div>`;
+  if(repTab==='req'){
+    const conReq=L.filter(x=>(x.necesidades||'').trim());
+    h+=conReq.length?`<div class="card">${conReq.map(x=>`<div class="line"><div style="flex:1"><b>${esc(x.equipoId)} · ${esc(x.equipoNombre)}</b> <span class="hint">(${fmtFecha(x.fecha)})</span><div class="req">${esc(x.necesidades)}</div></div></div>`).join('')}</div>`:'<div class="vacio">Sin requisiciones pendientes.</div>';
+  }else{
+    h+=L.length?L.map(r=>{const m=(r.items||[]).filter(i=>i.e==='M'),ab=repOpen===r.id;return`<div class="rep${ab?' ab':''}" onclick="repOpen=repOpen==='${r.id}'?null:'${r.id}';renderReports()"><span class="c"></span><span class="fo">${esc(r.equipoId)}</span><span class="eq"><b>${esc(r.equipoNombre)}</b><small>${esc(r.tecnico)} · T${r.turno}${m.length?` · <span style="color:var(--red)">${m.length} hallazgo(s)</span>`:''}</small></span><span class="fe">${fmtFecha(r.fecha)}</span><span>${ab?'▾':'▸'}</span></div>`+(ab?`<div class="det"><div><b>Mediciones:</b> ${esc(r.mediciones.v_amp||r.mediciones.valInst||'—')} ${r.mediciones.tempMax?'· Temp: '+esc(r.mediciones.tempMax)+'°C':''}</div>${m.length?m.map(i=>`<div><span class="tag t-no">✘</span> <b>${esc(i.n)}</b>${i.c?': '+esc(i.c):''}</div>`).join(''):'<span class="tag t-comp">✔ Sin hallazgos críticos</span>'}${r.observaciones?`<div><b>Obs:</b> ${esc(r.observaciones)}</div>`:''}${r.necesidades?`<div class="req">Requisitar: ${esc(r.necesidades)}</div>`:''}</div>`:'');}).join(''):'<div class="vacio">Sin registros en el periodo.</div>';
+  }
+  v.innerHTML=h;
+}
+
+function renderAdmin(){
+  const v=$('view-admin');
+  if(!isAdmin()){v.innerHTML=`<div class="login"><h3>Admin Mtto Eléctrico</h3><div class="field"><input type="password" id="adm-p" placeholder="Contraseña de administrador" onkeydown="if(event.key==='Enter')loginAdm()"></div><button class="btn btn-primary w100" onclick="loginAdm()">Entrar</button></div>`;return;}
+  const d=draft;let body='';
+  if(curTab==='config'){
+    body=`<div class="pad"><div class="field"><label>Fecha arranque ciclo</label><input type="date" value="${esc(d.startDate)}" onchange="draft.startDate=this.value;showView('admin')"></div>
+      <div class="two"><div class="field"><label>Equipos por día</label><input type="number" value="${d.equiposPorDia}" onchange="draft.equiposPorDia=+this.value||1;showView('admin')"></div>
+      <div class="field"><label>Ciclo (días)</label><input type="number" value="${d.cycleDays}" onchange="draft.cycleDays=+this.value||15;showView('admin')"></div></div>
+      <div class="field"><label>Contraseña Admin</label><input type="text" value="${esc(d.adminPin)}" onchange="draft.adminPin=this.value;showView('admin')"></div></div>`;
+  }else if(curTab==='usuarios'){
+    body=`<div class="pad">${d.usuarios.map((u,i)=>`<div class="line"><span style="flex:1"><b>${esc(u.nombre)}</b> · <code>${esc(u.password)}</code></span><button class="del" onclick="draft.usuarios.splice(${i},1);showView('admin')">✕</button></div>`).join('')}
+      <div class="two" style="margin-top:10px"><input type="text" id="nu-n" placeholder="Nombre"><input type="text" id="nu-p" placeholder="Contraseña"><button class="btn btn-green btn-sm" onclick="if($('nu-n').value){draft.usuarios.push({nombre:$('nu-n').value.trim(),puesto:'Técnico',password:$('nu-p').value.trim()});showView('admin');}">＋</button></div></div>`;
+  }else if(curTab==='equipos'){
+    body=`<div class="pad">${d.equipos.map((e,i)=>`<div class="line"><span class="chip c-${esc(e.categoria)}"></span><span style="flex:1"><b>${esc(e.id)}</b> · ${esc(e.nombre)}</span><button class="del" onclick="draft.equipos.splice(${i},1);showView('admin')">✕</button></div>`).join('')}
+      <div class="seg" style="margin-top:12px">${CATS.map(k=>`<button class="${k===curCat?'on':''}" onclick="curCat='${k}';renderAdmin()">${CAT_LBL[k]}</button>`).join('')}</div>
+      <div class="two"><input type="text" id="ne-id" placeholder="ID (ej. VFD-03)"><input type="text" id="ne-nom" placeholder="Nombre del activo"></div>
+      <button class="btn btn-green btn-sm" style="margin-top:8px" onclick="if($('ne-id').value&&$('ne-nom').value){draft.equipos.push({id:$('ne-id').value.trim().toUpperCase(),nombre:$('ne-nom').value.trim(),categoria:curCat,area:'Planta',enCiclo:true});showView('admin');}">＋ Agregar activo</button></div>`;
+  }
+  v.innerHTML=`<div class="tabs">${[['config','Configuración'],['usuarios','Usuarios'],['equipos','Activos']].map(([k,t])=>`<div class="${curTab===k?'on':''}" onclick="curTab='${k}';renderAdmin()">${t}</div>`).join('')}</div>${body}`;
+}
+function loginAdm(){if($('adm-p').value===String(cfg.adminPin)){try{sessionStorage.setItem('elc-admin','1');}catch(_){}showView('admin');}else toast('Contraseña incorrecta',false);}
+function descartar(){draft=clone(cfg);showView('admin');}
+async function guardar(){try{const at=await sbGuardarConfig(draft);cfg=clone(draft);remoteAt=at;lsSet('elc-config',{value:cfg,updated_at:at});toast('✔ Guardado en Supabase');showView('admin');}catch(e){toast('No se pudo guardar: '+e.message,false);}}
+
+async function compartirTurno(){
+  const hoy=todayStr(),t=getTurno(),regs=revisiones.filter(r=>r.fecha===hoy&&Number(r.turno)===t);
+  let tx=`⚡ *Resumen turno T${t}* · Mtto Eléctrico/Autom. · ${fmtFecha(hoy)}\nEjecutó: ${usuario()||'—'}\nRutinas este turno: ${regs.length}\n`;
+  regs.forEach(r=>{const m=(r.items||[]).filter(i=>i.e==='M');tx+=`  • ${r.equipoId} (${r.equipoNombre}): ${m.length?'⚠ '+m.length+' hallazgo(s)':'✅ Conforme'}\n`;});
+  if(navigator.share){try{await navigator.share({title:'Resumen Mtto Eléctrico MRT',text:tx});return;}catch(_){}}
+  try{await navigator.clipboard.writeText(tx);toast('📋 Resumen copiado');}catch(_){toast('No se pudo copiar',false);}
+}
+
+(async function arrancar(){revisiones=(await dbAll('revisiones'))||[];renderHome();await cargar();syncTodo();setInterval(syncTodo,30000);})();
+</script>
+</body>
+</html>
