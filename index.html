@@ -309,8 +309,8 @@ label{font-size:12px;font-weight:600;color:var(--sub);display:block;margin-botto
 #portada .p-mec::before{background:linear-gradient(180deg,rgba(36,113,163,.15) 0%,rgba(36,113,163,.55) 45%,rgba(20,64,94,.95) 100%);}
 #portada .p-dsl{background-image:url(portada_diesel.jpg);background-position:60% 55%;}
 #portada .p-dsl::before{background:linear-gradient(180deg,rgba(180,83,9,.10) 0%,rgba(180,83,9,.55) 45%,rgba(110,48,4,.95) 100%);}
-#portada .p-elc{background:linear-gradient(135deg,#0f766e 0%,#064e3b 100%);}
-#portada .p-elc::before{background:linear-gradient(180deg,rgba(15,118,110,.15) 0%,rgba(6,78,59,.95) 100%);}
+#portada .p-elc{background-image:url(portada_electrico.jpg);background-position:35% center;} /* v50: foto propia como Mecánico y Diésel */
+#portada .p-elc::before{background:linear-gradient(180deg,rgba(15,118,110,.10) 0%,rgba(15,118,110,.55) 45%,rgba(6,78,59,.95) 100%);}
 #portada .p-pie{font-size:11px;color:var(--sub);text-align:center;margin-top:8px;}
 
 /* ===== MEJORAS ESTÉTICAS v43-UI (HOY, ROLL Y REPORTES) ===== */
@@ -449,7 +449,7 @@ table.gx-roll td,table.gx-roll th{cursor:pointer}
       <h4>Mtto Eléctrico / Automatización</h4><p>Subestaciones, CCM, VFD, motores e instrumentación</p>
     </button>
     <div class="p-pie">Cada área pide su usuario al entrar.</div>
-    <div class="p-pie" id="p-version" style="margin-top:14px;font-size:11px;opacity:.7">Versión v49 · 7-dic-26</div>
+    <div class="p-pie" id="p-version" style="margin-top:14px;font-size:11px;opacity:.7">Versión v50 · 7-dic-26</div>
   </div>
 </div>
 <script>
@@ -474,7 +474,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="app">
   <div id="header">
     <svg width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
-    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v49</span></h1>
+    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v50</span></h1>
     <div id="sync-dot" title="En línea"></div>
     <button id="theme-btn" onclick="toggleTheme()" title="Cambiar tema" style="background:none;border:none;cursor:pointer;color:#fff;font-size:18px;padding:4px 6px;line-height:1;">☀️</button>
     <span id="turno-badge">T1 · Día</span>
