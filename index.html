@@ -333,6 +333,101 @@ label{font-size:12px;font-weight:600;color:var(--sub);display:block;margin-botto
 .foto-compare-thumb{width:76px;height:58px;border-radius:8px;overflow:hidden;border:1.5px solid var(--border);box-shadow:0 2px 5px rgba(0,0,0,.12);}
 .foto-compare-thumb img{width:100%;height:100%;border-radius:0;}
 .foto-compare-chip{font-size:8.5px;padding:1px 5px;bottom:3px;left:3px;background:rgba(15,23,42,.8);}
+/* ===== v45 · ESTÁNDAR 3 ÁREAS (diseño base: maqueta Gemini) · ROLL ===== */
+.gx-banner{background:linear-gradient(135deg,#1e293b,#0f172a);color:#fff;border-radius:16px;padding:14px 16px;margin:10px 0 12px;box-shadow:0 2px 8px rgba(15,23,42,.12)}
+.gx-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.gx-top h2{font-size:15.5px;font-weight:800;margin:0;color:#fff}.gx-top small{display:block;font-size:12px;opacity:.75;font-weight:400}
+.gx-ctl{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.gx-ctl button,.gx-ctl select{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:8px;padding:6px 10px;font-size:12.5px;font-weight:700;cursor:pointer;width:auto;margin:0}
+.gx-ctl select option{color:#0f172a}.gx-ctl button:disabled{opacity:.35;cursor:default}.gx-ctl button.on{background:#fff;color:#0f172a}
+.gx-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.gx-k{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:9px 12px}
+.gx-k span{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;opacity:.78}
+.gx-k b{display:block;font-size:22px;font-weight:800;margin-top:2px}
+.gx-k.b b{color:#60a5fa}.gx-k.g b{color:#4ade80}.gx-k.r b{color:#f87171}
+.gx-bar{height:6px;background:rgba(255,255,255,.16);border-radius:99px;overflow:hidden;margin-top:6px}.gx-bar i{display:block;height:100%;background:#22c55e;border-radius:99px}
+.gx-card{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;box-shadow:0 2px 8px rgba(15,23,42,.06)}
+.gx-scroll{overflow-x:auto}
+table.gx-roll{width:100%;border-collapse:separate;border-spacing:0;font-size:12px}
+table.gx-roll th{background:var(--bg);color:var(--sub);font-weight:700;font-size:10.5px;padding:7px 4px;border-bottom:1px solid var(--border);text-align:center;white-space:nowrap;line-height:1.25}
+table.gx-roll th b{font-size:13px;color:var(--text)}
+table.gx-roll th.gx-eq,table.gx-roll td.gx-eq{position:sticky;left:0;z-index:2;background:var(--surface);text-align:left;padding:7px 12px;min-width:220px;border-right:1px solid var(--border)}
+table.gx-roll th.gx-eq{background:var(--bg);z-index:3}
+table.gx-roll td.gx-eq b{font-family:monospace;font-size:11.5px}
+table.gx-roll th.gx-ar,table.gx-roll td.gx-ar{text-align:left;padding:7px 10px;color:var(--sub);white-space:nowrap}
+table.gx-roll td{border-bottom:1px solid var(--border);text-align:center;padding:6px 4px;min-width:42px;color:var(--text)}
+table.gx-roll tbody tr:nth-child(even) td:not(.gx-hoy):not(.gx-eq){background:rgba(148,163,184,.06)}
+table.gx-roll th.gx-hoy{background:var(--accent);color:#fff}table.gx-roll th.gx-hoy b{color:#fff}
+table.gx-roll td.gx-hoy{background:rgba(148,163,184,.14);border-left:1.5px solid var(--accent);border-right:1.5px solid var(--accent)}
+.gx-pip{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:21px;padding:0 6px;border-radius:6px;font-size:11px;font-weight:800;color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.18);font-style:normal}
+.gx-pip.ok{background:#16a34a}.gx-pip.late{background:#ea580c}.gx-pip.no{background:#dc2626}.gx-pip.np{background:#6b7280}
+.gx-pip.pr{background:#c99700}.gx-pip.ex{background:#7c3aed}.gx-pip.hoy{background:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
+.gx-pip.pa{background:#e5e7eb;color:#94a3b8;box-shadow:none}
+.gx-ley{display:flex;gap:14px;flex-wrap:wrap;padding:10px 14px;font-size:11.5px;color:var(--sub);background:var(--bg);border-top:1px solid var(--border)}
+.gx-ley span{display:inline-flex;align-items:center;gap:6px}
+.gx-vacio{padding:18px!important;color:var(--sub)}
+table.gx-roll .gxvc{background:rgba(250,204,21,.10)!important}
+table.gx-roll .gxvh{background:rgba(250,204,21,.45)!important;color:#0f172a!important}
+table.gx-roll .gxsc{background:rgba(250,204,21,.20)!important}
+table.gx-roll .gxsh{background:#facc15!important;color:#0f172a!important}table.gx-roll .gxsh b,table.gx-roll .gxvh b{color:#0f172a!important}
+table.gx-roll td.gxsx{outline:2.5px solid #eab308;outline-offset:-3px;background:rgba(250,204,21,.32)!important}
+table.gx-roll td.gxsx[data-act]::after{content:'toca otra vez';display:block;font-size:8.5px;font-weight:700;color:#a16207;margin-top:2px}
+table.gx-roll td,table.gx-roll th{cursor:pointer}
+@media(max-width:840px){.gx-kpis{grid-template-columns:repeat(2,1fr)}}
+/* ===== v45 · ESTÁNDAR 3 ÁREAS · HOY ===== */
+.gx-hoytop{display:grid;grid-template-columns:1.2fr 1fr;gap:12px;margin:10px 0 12px}
+.gx-cardb{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:14px 16px;box-shadow:0 2px 8px rgba(15,23,42,.06)}
+.gx-hero{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.gx-hero h2{font-size:16px;font-weight:800;margin:0 0 2px;color:var(--text)}.gx-hero p{font-size:12.5px;color:var(--sub);margin:0}
+.gx-meta{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.gx-pb{font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:rgba(148,163,184,.18);color:var(--accent)}
+.gx-ring{width:64px;height:64px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;position:relative;font-weight:800;font-size:15px;color:var(--text)}
+.gx-ring::after{content:'';position:absolute;inset:7px;background:var(--surface);border-radius:50%}.gx-ring span{position:relative;z-index:1}
+.gx-alert{background:linear-gradient(135deg,#dc2626,#b91c1c);color:#fff;border:none;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.gx-alert.ok{background:linear-gradient(135deg,#16a34a,#15803d)}.gx-alert b{font-size:13px}.gx-alert p{font-size:12px;opacity:.92;margin:0}
+.gx-sec{font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.6px;color:var(--sub);margin:14px 2px 8px;display:flex;justify-content:space-between;gap:8px}
+.gx-sec.danger{color:#dc2626}
+.gx-cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.gx-tarj{background:var(--surface);border:1px solid var(--border);border-left:5px solid var(--accent);border-radius:14px;padding:12px 14px;box-shadow:0 2px 8px rgba(15,23,42,.06);display:flex;flex-direction:column;gap:7px;cursor:pointer}
+.gx-tarj.atr{border-left-color:#dc2626;background:linear-gradient(90deg,rgba(220,38,38,.06),var(--surface) 42%)}
+.gx-tarj.ok{opacity:.72;cursor:default}.gx-tarj.np{border-left-color:#6b7280;opacity:.85;cursor:default}
+.gx-eqt{display:flex;align-items:center;gap:8px}.gx-id{font-family:monospace;font-weight:800;font-size:11.5px;background:var(--bg);border:1px solid var(--border);padding:2px 7px;border-radius:6px;color:var(--text)}
+.gx-nm{font-weight:700;font-size:13.5px;flex:1;color:var(--text)}
+.gx-st{font-size:10.5px;font-weight:800;padding:3px 8px;border-radius:99px;white-space:nowrap}
+.gx-st.pend{background:#dbeafe;color:#1d4ed8}.gx-st.ok{background:#dcfce7;color:#15803d}.gx-st.atr{background:#fee2e2;color:#b91c1c}.gx-st.np{background:#e5e7eb;color:#374151}
+.gx-sub{font-size:12px;color:var(--sub)}
+.gx-dato{font-size:12px;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 10px;display:flex;justify-content:space-between;gap:8px}
+.gx-dato span{color:var(--sub);font-size:11px;font-weight:600;white-space:nowrap}.gx-dato b{color:var(--text);font-size:12px;text-align:right}
+.gx-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;color:var(--sub)}
+.gx-btn{border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:700;background:var(--accent);color:#fff;white-space:nowrap}
+.gx-btn.red{background:#dc2626}.gx-btn.done{background:var(--bg);color:#16a34a;border:1px solid var(--border)}
+@media(max-width:840px){.gx-hoytop,.gx-cards{grid-template-columns:1fr}}
+/* ===== v45 · ESTÁNDAR 3 ÁREAS · REPORTES › RESUMEN ===== */
+.gx-res{padding:4px 12px 16px}
+.gx-rango{font-size:11px;color:var(--sub);margin:0 2px 8px}
+.gx-rkpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+.gx-rk{background:var(--surface);border:1px solid var(--border);border-top:3px solid var(--accent);border-radius:14px;padding:12px 14px;box-shadow:0 2px 8px rgba(15,23,42,.06)}
+.gx-rk span{font-size:11px;color:var(--sub);font-weight:700;display:block}.gx-rk b{font-size:23px;font-weight:800;display:block;margin:2px 0;color:var(--text)}.gx-rk small{font-size:11px;color:var(--sub)}
+.gx-rmid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+.gx-res .gx-cardb{margin-bottom:12px}.gx-rmid .gx-cardb{margin-bottom:0}
+.gx-res h3{font-size:13.5px;font-weight:800;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--text)}
+.gx-res h3 a{font-size:11.5px;color:var(--accent);cursor:pointer;font-weight:700}
+.gx-bg{margin-bottom:9px}.gx-bl{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:600;margin-bottom:4px;color:var(--text)}
+.gx-bt{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;border:1px solid var(--border);margin-bottom:3px}.gx-bt i{display:block;height:100%;border-radius:99px}
+.gx-bt i.t1{background:var(--accent)}.gx-bt i.t2{background:#0ea5e9}
+.gx-li{display:flex;gap:12px;font-size:11px;color:var(--sub);margin-top:6px}.gx-li i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.gx-ri{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}.gx-ri:last-child{border-bottom:none}
+.gx-ri b{display:block;font-size:12.5px;color:var(--text)}.gx-ri small{color:var(--sub);font-size:11.5px}
+.gx-ri>span{background:#fee2e2;color:#b91c1c;font-weight:800;font-size:12px;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.gx-ev{border-left:5px solid #dc2626}.gx-evg{display:grid;grid-template-columns:1fr 1fr 230px;gap:12px;align-items:center}
+.gx-foto{height:130px;border-radius:10px;background:var(--bg);border:1.5px dashed var(--border);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;color:var(--sub);font-size:12px;font-weight:700}
+.gx-foto img{width:100%;height:100%;object-fit:cover}
+.gx-foto em{position:absolute;left:8px;bottom:8px;background:rgba(15,23,42,.85);color:#fff;font-size:10px;padding:2px 8px;border-radius:5px;font-style:normal}
+.gx-evm{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text)}
+.gx-pdf{margin-top:4px;background:#dc2626;color:#fff;border:none;border-radius:10px;padding:10px 12px;font-size:12.5px;font-weight:800;cursor:pointer}
+.gx-vac{color:var(--sub);font-size:12px;padding:8px 0}
+@media(max-width:840px){.gx-rkpis{grid-template-columns:repeat(2,1fr)}.gx-rmid{grid-template-columns:1fr}.gx-evg{grid-template-columns:1fr 1fr}.gx-evm{grid-column:1/-1}}
+
+
 </style>
 </head>
 <body>
@@ -354,7 +449,7 @@ label{font-size:12px;font-weight:600;color:var(--sub);display:block;margin-botto
       <h4>Mtto Eléctrico / Automatización</h4><p>Subestaciones, CCM, VFD, motores e instrumentación</p>
     </button>
     <div class="p-pie">Cada área pide su usuario al entrar.</div>
-    <div class="p-pie" id="p-version" style="margin-top:14px;font-size:11px;opacity:.7">Versión v44 · 6-dic-26</div>
+    <div class="p-pie" id="p-version" style="margin-top:14px;font-size:11px;opacity:.7">Versión v45 · 6-dic-26</div>
   </div>
 </div>
 <script>
@@ -379,7 +474,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="app">
   <div id="header">
     <svg width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
-    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v44</span></h1>
+    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v45</span></h1>
     <div id="sync-dot" title="En línea"></div>
     <button id="theme-btn" onclick="toggleTheme()" title="Cambiar tema" style="background:none;border:none;cursor:pointer;color:#fff;font-size:18px;padding:4px 6px;line-height:1;">☀️</button>
     <span id="turno-badge">T1 · Día</span>
@@ -448,7 +543,7 @@ document.addEventListener('DOMContentLoaded',function(){
       <div id="rep-content">
         <div id="rep-tabs">
           <button class="rep-tab active" data-tab="list" onclick="repTabSwitch('list')">📋 Listado</button>
-          <button class="rep-tab" data-tab="stats" onclick="repTabSwitch('stats')">📊 Estadísticas</button>
+          <button class="rep-tab" data-tab="stats" onclick="repTabSwitch('stats')">📊 Resumen</button>
           <button class="rep-tab" data-tab="ranking" onclick="repTabSwitch('ranking')">🏆 Ranking</button>
           <button class="rep-tab" data-tab="reinc" onclick="repTabSwitch('reinc')">🔁 Reincidencias</button>
           <button class="rep-tab" data-tab="export" onclick="repTabSwitch('export')">📤 Exportar</button>
@@ -1646,6 +1741,12 @@ function showView(v){
 // =====================================================================
 // HOME
 // =====================================================================
+function gxDatoMec(id){ // último hallazgo del equipo (✘ malos, si no ~ regulares)
+  const L=inspecciones.filter(x=>x.equipoId===id).sort((a,b)=>b.savedAt-a.savedAt);if(!L.length)return 'Sin revisiones previas';
+  const r=L[0],it=r.items||[],m=it.filter(i=>i&&i.estado==='m'),g=it.filter(i=>i&&i.estado==='r');
+  const lista=a=>a.slice(0,2).map(i=>i.nombre).join(', ')+(a.length>2?' +'+(a.length-2):'');
+  return (m.length?'✘ '+lista(m):g.length?'~ '+lista(g):'Sin hallazgos')+' ('+fmtFechaCorta(r.fecha)+')';
+}
 function renderHome(){
   const gate=document.getElementById('home-login-gate');
   const mecBar=document.getElementById('mec-bar');
@@ -1681,57 +1782,11 @@ function renderHome(){
     body.innerHTML=`<div style="text-align:center;color:var(--sub);padding:40px 20px;font-size:13px;">${msg}</div>`;
     return;
   }
-  let html='';
-  // ── Tarjeta de Progreso del Turno ────────────────────────────────
-  const totalHoy=sched.length, hechasHoy=sched.filter(eq=>isDoneToday(eq[0])).length;
-  const pctTurno=totalHoy?Math.round((hechasHoy/totalHoy)*100):100;
-  html+=`<div class="turno-prog-card">
-    <div class="turno-prog-top"><b>Progreso del Turno · ${fmtDate(TODAY)}</b><span class="turno-prog-pct">${hechasHoy}/${totalHoy} (${pctTurno}%)</span></div>
-    <div class="turno-prog-bar"><div class="turno-prog-fill" style="width:${pctTurno}%"></div></div>
-  </div>`;
-  // ── Sección: Atrasadas pendientes ────────────────────────────────
-  if(atrasadas.length){
-    html+=`<div class="section-head" style="background:rgba(220,38,38,.1);color:#B91C1C;border-left:3px solid #DC2626;">
-      ⏰ ${atrasadas.length} inspección${atrasadas.length!==1?'es':''} atrasada${atrasadas.length!==1?'s':''} — Programadas en días anteriores
-    </div>`;
-    atrasadas.forEach(({eq,fechaProg})=>{
-      const col=tipoColor(eq[3]);
-      html+=`<div class="card eq-card atrasada-ui" style="border-left:5px solid #DC2626;opacity:0.98">
-        <div class="eq-header">
-          <span class="eq-id" style="color:#DC2626">${eq[0]}</span>
-          <span class="eq-nombre">${eq[1]}</span>
-          <span style="font-size:10px;color:#D97706;font-weight:700">ATRASADA</span>
-        </div>
-        <div style="display:flex;align-items:center;justify-content:space-between;">
-          <span class="eq-area">${eq[4]} · <span style="color:#D97706">Tocaba: ${fmtFechaCorta(fechaProg)}</span></span>
-          <button class="btn btn-sm" style="background:#DC2626;color:#fff" onclick="openForm('${eq[0]}','atrasada','${fechaProg}')">Registrar →</button>
-        </div>
-      </div>`;
-    });
-  }
-  // ── Sección: Hoy ─────────────────────────────────────────────────
-  if(sched.length){
-    html+=`<div class="section-head">📅 ${fmtDate(TODAY)} — ${sched.length} equipo${sched.length!==1?'s':''} programados hoy</div>`;
-    sched.forEach(eq=>{
-      const done=isDoneToday(eq[0]);
-      const col=tipoColor(eq[3]);
-      html+=`<div class="card eq-card${done?' done':''}" style="border-left:4px solid ${col}">
-        <div class="eq-header">
-          <span class="eq-id">${eq[0]}</span>
-          <span class="eq-nombre">${eq[1]}</span>
-          ${done?'<span style="color:var(--green);font-size:18px">✔</span>':''}
-        </div>
-        <div style="display:flex;align-items:center;justify-content:space-between;">
-          <span class="eq-area">${eq[4]}</span>
-          ${done
-            ?'<span class="tag tag-comp">Completado</span>'
-            :`<button class="btn btn-primary btn-sm" onclick="openForm('${eq[0]}','programada')">Iniciar →</button>`
-          }
-        </div>
-      </div>`;
-    });
-  }
-  body.innerHTML=html;
+  // v45 · estándar 3 áreas
+  const t1=getTurno()===1,tt=t1?'T1 · Día':'T2 · Noche';
+  body.innerHTML=gxHoy({fecha:fmtDate(TODAY),turnoTxt:tt,area:'Mtto Mecánico',total:sched.length,hechos:sched.filter(eq=>isDoneToday(eq[0])).length,label:'Último hallazgo',
+    atr:atrasadas.map(({eq,fechaProg})=>({id:eq[0],nombre:eq[1],area:eq[4],tocaba:fmtFechaCorta(fechaProg),dato:gxDatoMec(eq[0]),act:`openForm('${eq[0]}','atrasada','${fechaProg}')`})),
+    hoy:sched.map(eq=>{const done=isDoneToday(eq[0]);return{id:eq[0],nombre:eq[1],area:eq[4],est:done?'ok':'pend',dato:gxDatoMec(eq[0]),act:done?'':`openForm('${eq[0]}','programada')`,footL:tt};})});
 }
 
 // =====================================================================
@@ -2124,7 +2179,7 @@ function buildLegacyCoveredKeys(){
   });
   return covered;
 }
-function renderRoll(){
+function renderRollCiclo(){ // vista anterior (91 días), ahora como "Ciclo completo"
   const secFil=document.getElementById('roll-sec').value;
   const areaFil=document.getElementById('roll-area').value;
   const areas=[...new Set(equipos.filter(e=>!secFil||e[2]===secFil).map(e=>e[4]))].sort();
@@ -2196,6 +2251,113 @@ function renderRoll(){
     </thead>
     <tbody>${rows}</tbody>
   </table>`;
+}
+/* ===== v45 · ESTÁNDAR 3 ÁREAS · ROLL (mismo código en index, diesel y electrico) ===== */
+const GX_DIAS=['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'];
+const GX_EST={ok:['✓','En fecha'],late:['A','Con atraso'],no:['✕','Vencido / no realizado'],np:['✕','No se presentó'],pr:['•','Programado'],hoy:['▶','Toca hoy'],ex:['E','Extra'],pa:['–','Antes del sistema']};
+function gxEsc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function gxPip(s,act){if(!s||!GX_EST[s])return '';return `<span class="gx-pip ${s}" title="${GX_EST[s][1]}"${act?` onclick="${act}" style="cursor:pointer"`:''}>${GX_EST[s][0]}</span>`;}
+// o = {sub, ctl, lblProg, k:{prog,ok,late,no}, cols:[{dia,num,hoy}], filas:[{id,nombre,area,c:[estado],act:[onclick]}], ley:[estados]}
+function gxCruz(tb,td,pre){ // marca en cruz: la fila hasta el cuadrante y la columna desde la fecha hasta el cuadrante
+  tb.querySelectorAll('.'+pre+'x,.'+pre+'h,.'+pre+'c').forEach(x=>x.classList.remove(pre+'x',pre+'h',pre+'c'));
+  if(!td)return;const tr=td.closest('tr'),ci=[...tr.children].indexOf(td),ri=tr.rowIndex;
+  if(ci>=2)for(let r=0;r<=ri;r++){const c=tb.rows[r]&&tb.rows[r].children[ci];if(c)c.classList.add(r===0?pre+'h':pre+'c');}
+  if(!td.closest('thead')){for(let k=0;k<=ci;k++)tr.children[k].classList.add(k===0?pre+'h':pre+'c');}
+  td.classList.add(pre+'x');
+}
+function gxHover(e){const td=e.target.closest('td,th'),tb=e.currentTarget;gxCruz(tb,td&&tb.contains(td)?td:null,'gxv');}
+function gxSel(e){ // v45 · 1er toque: selecciona (cruz amarilla) · 2º toque en el mismo cuadrante: entra a la revisión
+  const td=e.target.closest('td,th');if(!td)return;const tb=e.currentTarget,tr=td.closest('tr'),key=tr.rowIndex+':'+[...tr.children].indexOf(td);
+  if(tb._gxSel===key&&td.dataset.act){(new Function(td.dataset.act))();return;}
+  tb._gxSel=key;gxCruz(tb,td,'gxs');
+}
+/* ===== v45 · ESTÁNDAR 3 ÁREAS · HOY (mismo código en las 3) ===== */
+// o = {fecha,turnoTxt,area,total,hechos,label, atr:[{id,nombre,area,tocaba,dato,act}], hoy:[{id,nombre,area,est:'pend'|'ok'|'np',dato,act,footL}]}
+function gxHoy(o){
+  const pct=o.total?Math.round(o.hechos/o.total*100):100;
+  const tarj=(x,atr)=>{const st=atr?['atr','Tocaba '+x.tocaba]:x.est==='ok'?['ok','✔ Completado']:x.est==='np'?['np','🚫 No se presentó']:['pend','Programado'];
+    const btn=atr?'<span class="gx-btn red">Registrar →</span>':x.est==='ok'?'<span class="gx-btn done">✔ Listo</span>':x.est==='np'?'':'<span class="gx-btn">Iniciar →</span>';
+    return `<article class="gx-tarj ${atr?'atr':x.est}"${x.act?` onclick="${x.act}"`:''}><div class="gx-eqt"><span class="gx-id">${gxEsc(x.id)}</span><span class="gx-nm">${gxEsc(x.nombre)}</span><span class="gx-st ${st[0]}">${st[1]}</span></div>
+    <div class="gx-sub">Área: ${gxEsc(x.area)}</div><div class="gx-dato"><span>${o.label}:</span><b>${gxEsc(x.dato)}</b></div>
+    <div class="gx-foot"><span>${atr?'<b style="color:#dc2626">Prioridad alta</b>':(x.footL||'')}</span>${btn}</div></article>`;};
+  return `<div class="gx-hoytop"><div class="gx-cardb gx-hero"><div><h2>Progreso del turno · ${o.fecha}</h2><p>${o.hechos} de ${o.total} equipos completados hoy</p>
+    <div class="gx-meta"><span class="gx-pb">${o.area}</span><span class="gx-pb">${o.turnoTxt}</span></div></div>
+    <div class="gx-ring" style="background:conic-gradient(var(--accent) ${pct*3.6}deg,var(--border) 0deg)"><span>${pct}%</span></div></div>
+    ${o.atr.length?`<div class="gx-cardb gx-alert"><b>⚠️ ATENCIÓN: ${o.atr.length} PENDIENTE${o.atr.length!==1?'S':''} DE DÍAS ANTERIORES</b><p>${o.atr.slice(0,4).map(a=>gxEsc(a.id)+' ('+gxEsc(a.nombre)+')').join(', ')}${o.atr.length>4?' y '+(o.atr.length-4)+' más':''}</p></div>`
+      :`<div class="gx-cardb gx-alert ok"><b>✔ SIN PENDIENTES DE DÍAS ANTERIORES</b><p>Todo lo programado hasta ayer está registrado.</p></div>`}</div>
+  ${o.atr.length?`<div class="gx-sec danger"><span>⏰ Atrasadas pendientes (${o.atr.length})</span><span>Programadas días anteriores</span></div><div class="gx-cards">${o.atr.map(x=>tarj(x,true)).join('')}</div>`:''}
+  <div class="gx-sec"><span>📅 Programados hoy · ${o.fecha} (${o.hoy.length})</span><span>${o.area}</span></div>
+  ${o.hoy.length?`<div class="gx-cards">${o.hoy.map(x=>tarj(x,false)).join('')}</div>`:'<div class="gx-cardb" style="color:var(--sub)">Hoy no hay equipos programados.</div>'}`;
+}
+/* ===== v45 · ESTÁNDAR 3 ÁREAS · REPORTES › RESUMEN (mismo código en las 3) ===== */
+// o={rango,kpis:[[etiqueta,valor,sub]x4],turnos:[{sec,t1,t2}],rein:[{eq,falla,veces,ultima}],reinAct,det:{equipo,hallazgo,fecha,quien,antes,despues}|null,pdfAct,sem:[{lbl,pct}]}
+function gxResumen(o){
+  const mx=Math.max(1,...o.turnos.map(t=>Math.max(t.t1,t.t2)));
+  return `<div class="gx-rango">Mostrando: ${o.rango}</div>
+  <div class="gx-rkpis">${o.kpis.map(k=>`<div class="gx-rk"><span>${k[0]}</span><b>${k[1]}</b><small>${k[2]||''}</small></div>`).join('')}</div>
+  <div class="gx-rmid"><div class="gx-cardb"><h3>Hallazgos ✘ por área · T1 vs T2</h3>${o.turnos.length?o.turnos.map(t=>`<div class="gx-bg"><div class="gx-bl"><span>${gxEsc(t.sec)}</span><span>T1: ${t.t1} · T2: ${t.t2}</span></div><div class="gx-bt"><i class="t1" style="width:${t.t1/mx*100}%"></i></div><div class="gx-bt"><i class="t2" style="width:${t.t2/mx*100}%"></i></div></div>`).join('')
+      +`<div class="gx-li"><span><i style="background:var(--accent)"></i>T1 · Día</span><span><i style="background:#0ea5e9"></i>T2 · Noche</span></div>`:'<div class="gx-vac">Sin hallazgos ✘ en el periodo.</div>'}</div>
+    <div class="gx-cardb"><h3>Reincidencias críticas ${o.reinAct&&o.rein.length?`<a onclick="${o.reinAct}">Ver todas (${o.rein.length}) ›</a>`:''}</h3>${o.rein.length?o.rein.slice(0,3).map(r=>`<div class="gx-ri"><div><b>${gxEsc(r.eq)}</b><small>${gxEsc(r.falla)} · Última: ${r.ultima}</small></div><span>${r.veces}×</span></div>`).join(''):'<div class="gx-vac">Sin reincidencias activas: ningún punto ✘ 2 o más veces en el mismo equipo.</div>'}</div></div>
+  ${o.det?`<div class="gx-cardb gx-ev"><h3>⚠️ Hallazgo más reciente: ${gxEsc(o.det.equipo)}</h3><div class="gx-evg">${['antes','despues'].map(k=>`<div class="gx-foto">${o.det[k]?`<img src="${o.det[k]}" loading="lazy" alt="">`:'<span>Sin foto</span>'}<em>${k==='antes'?'ANTES':'DESPUÉS'}</em></div>`).join('')}
+    <div class="gx-evm"><div><b>Hallazgo:</b> ${gxEsc(o.det.hallazgo)}</div><div><b>Fecha:</b> ${o.det.fecha}</div><div><b>Registró:</b> ${gxEsc(o.det.quien)}</div>${o.pdfAct?`<button class="gx-pdf" onclick="${o.pdfAct}">📄 Ir al Reporte crítico PDF</button>`:''}</div></div></div>`:''}
+  <div class="gx-cardb"><h3>Tendencia semanal (% ítems ✘)</h3>${o.sem.length?o.sem.map(w=>`<div class="gx-bg"><div class="gx-bl"><span>${w.lbl}</span><span>${w.pct}%</span></div><div class="gx-bt"><i class="t1" style="width:${w.pct}%"></i></div></div>`).join(''):'<div class="gx-vac">Aún no hay suficientes datos para una tendencia.</div>'}</div>`;
+}
+function gxRoll(o){
+  const base=o.k.ok+o.k.late+o.k.no,pct=base?Math.round((o.k.ok+o.k.late)/base*100):null;
+  const ley=o.ley||['pr','ok','late','no','ex','hoy'];
+  return `<div class="gx-banner"><div class="gx-top"><div><h2>ROLL · MATRIZ DE PROGRAMACIÓN</h2><small>${o.sub}</small></div><div class="gx-ctl">${o.ctl||''}</div></div>
+  <div class="gx-kpis"><div class="gx-k b"><span>${o.lblProg||'Programados'}</span><b>${o.k.prog}</b></div><div class="gx-k g"><span>En fecha</span><b>${o.k.ok}</b></div>
+  <div class="gx-k r"><span>Atrasados / vencidos</span><b>${o.k.late+o.k.no}</b></div>
+  <div class="gx-k g"><span>Cumplimiento</span><b>${pct===null?'—':pct+'%'}</b><div class="gx-bar"><i style="width:${pct||0}%"></i></div></div></div></div>
+  <div class="gx-card"><div class="gx-scroll"><table class="gx-roll" onclick="gxSel(event)" onmouseover="gxHover(event)" onmouseleave="gxCruz(this,null,'gxv')"><thead><tr><th class="gx-eq">Equipo</th><th class="gx-ar">Área</th>${o.cols.map(c=>`<th class="${c.hoy?'gx-hoy':''}">${c.dia}${c.hoy?' · HOY':''}<br><b>${c.num}</b></th>`).join('')}</tr></thead><tbody>
+  ${o.filas.length?o.filas.map(f=>`<tr><td class="gx-eq"><b>${gxEsc(f.id)}</b> · ${gxEsc(f.nombre)}</td><td class="gx-ar">${gxEsc(f.area)}</td>${f.c.map((s,i)=>`<td class="${o.cols[i].hoy?'gx-hoy':''}"${f.act&&f.act[i]?` data-act="${f.act[i]}"`:''}>${gxPip(s)}</td>`).join('')}</tr>`).join('')
+   :`<tr><td colspan="${o.cols.length+2}" class="gx-vacio">Sin equipos programados en este periodo.</td></tr>`}
+  </tbody></table></div><div class="gx-ley">${ley.map(s=>`<span>${gxPip(s)} ${GX_EST[s][1]}</span>`).join('')}</div></div>`;
+}
+
+function gxAbrir(id,f){ // 2º toque en un cuadrante hecho: abre esa inspección en Reportes › Listado
+  const ins=inspecciones.find(x=>x.equipoId===id&&(x.fecha===f||insFechaProg(x)===f));if(!ins){toast('No encontré la inspección',false);return;}
+  showView('reports');if(typeof repTabSwitch==='function')repTabSwitch('list');
+  const b=document.getElementById('rep-fbusca');if(!b)return;b.value=id;['rep-fsec','rep-fturno','rep-festado'].forEach(k=>{const e=document.getElementById(k);if(e)e.value='';});
+  renderRepList();const q=id.toLowerCase(),data=[...inspecciones].sort((a,c)=>c.savedAt-a.savedAt).filter(i=>i.equipoId.toLowerCase().includes(q)||i.equipoNombre.toLowerCase().includes(q));
+  const k=data.indexOf(ins),row=document.getElementById('rep'+k);if(row){toggleRepCard(row,'rep'+k+'det');row.scrollIntoView({block:'center'});}
+}
+
+let rollModo='semana';
+function renderRoll(){ // v45 · estándar 3 áreas: vista Semana (por defecto) o Ciclo completo
+  const wrap=document.getElementById('roll-wrap');
+  const tog=()=>`<button class="${rollModo==='semana'?'on':''}" onclick="rollModo='semana';renderRoll()">Semana</button><button class="${rollModo==='ciclo'?'on':''}" onclick="rollModo='ciclo';renderRoll()">Ciclo completo</button>`;
+  if(rollModo==='ciclo'){
+    renderRollCiclo();
+    wrap.insertAdjacentHTML('afterbegin',`<div class="gx-banner" style="padding:10px 14px;margin:0 0 8px"><div class="gx-top" style="margin:0"><div><h2>ROLL · CICLO COMPLETO</h2><small>15 días atrás y 75 adelante</small></div><div class="gx-ctl">${tog()}</div></div></div>`);
+    return;
+  }
+  const secFil=document.getElementById('roll-sec').value,areaFil=document.getElementById('roll-area').value;
+  const areas=[...new Set(equipos.filter(e=>!secFil||e[2]===secFil).map(e=>e[4]))].sort();
+  const areaEl=document.getElementById('roll-area'),curArea=areaEl.value;
+  areaEl.innerHTML='<option value="">— Área —</option>'+areas.map(a=>`<option${a===curArea?' selected':''}>${a}</option>`).join('');
+  const eqF=equipos.filter(e=>(!secFil||e[2]===secFil)&&(!areaFil||e[4]===areaFil));
+  const t0=new Date(TODAY);t0.setHours(0,0,0,0);
+  const days=[];for(let i=-7;i<=6;i++){const d=new Date(t0);d.setDate(d.getDate()+i);days.push(d);}
+  const todStr=todayStr(),leg=buildLegacyCoveredKeys();
+  const est=(eq,gi,d)=>{const ds=dateStr(d);
+    if(!isScheduled(gi,d))return inspecciones.some(x=>x.equipoId===eq[0]&&x.fecha===ds&&x.tipo==='extra')?'ex':null;
+    const ins=inspecciones.find(x=>x.equipoId===eq[0]&&(x.fecha===ds||insFechaProg(x)===ds));
+    if(ins||leg.has(eq[0]+'::'+ds))return ins&&String(ins.tipo||'').startsWith('atrasada')?'late':'ok';
+    if(ds===todStr)return 'hoy';
+    return d<t0?'no':'pr';};
+  // Indicadores: mes en curso hasta hoy (con los filtros de Sección/Área)
+  let P=0,OK=0,LT=0,NO=0;const m1=new Date(t0.getFullYear(),t0.getMonth(),1);
+  for(let d=new Date(m1);d<=t0;d.setDate(d.getDate()+1))eqF.forEach(eq=>{const s=est(eq,equipos.indexOf(eq),d);if(!s||s==='ex')return;P++;if(s==='ok')OK++;else if(s==='late')LT++;else if(s==='no')NO++;});
+  const filas=[];
+  eqF.forEach(eq=>{const gi=equipos.indexOf(eq),c=days.map(d=>est(eq,gi,d)),k=c.findIndex(x=>x);if(k<0)return;
+    const act=c.map((s,i)=>s==='hoy'?`openForm('${eq[0]}','programada')`:s==='no'?`session.user?openForm('${eq[0]}','atrasada','${dateStr(days[i])}'):toast('🔒 Inicia sesión primero',false)`:(s==='ok'||s==='late'||s==='ex')?`gxAbrir('${eq[0]}','${dateStr(days[i])}')`:'');
+    filas.push({id:eq[0],nombre:eq[1],area:eq[4],c,act,k});});
+  filas.sort((a,b)=>a.k-b.k);
+  const mes=t0.toLocaleDateString('es-MX',{month:'long'});
+  wrap.innerHTML=gxRoll({sub:`${fmtDate(days[0])} al ${fmtDate(days[13])} · ${filas.length} equipos · indicadores de ${mes} al día de hoy`,ctl:tog(),
+    lblProg:'Programados ('+mes+')',k:{prog:P,ok:OK,late:LT,no:NO},
+    cols:days.map(d=>({dia:GX_DIAS[d.getDay()],num:d.getDate(),hoy:dateStr(d)===todStr})),filas});
 }
 
 // =====================================================================
@@ -2365,91 +2527,43 @@ function repGoToEquipo(eqId){
 }
 
 // --- ESTADÍSTICAS ---
-function renderRepStats(){
+function renderRepStats(){ // v45 · estándar 3 áreas: pestaña «Resumen» (antes Estadísticas)
   const el=document.getElementById('rep-tab-stats');
   const all=getRangeFilteredInspecciones();
-  const totalIns=all.length;
-  let totalB=0,totalM=0,totalR=0;
-  all.forEach(ins=>ins.items.forEach(it=>{
-    if(it.estado==='b')totalB++;else if(it.estado==='m')totalM++;else totalR++;
-  }));
-  const totalItems=totalB+totalM+totalR;
-  const pctMalos=totalItems?Math.round(totalM/totalItems*100):0;
-  // Cumplimiento hoy y equipos sin inspección reciente siempre se calculan con TODO el historial,
-  // independientemente del rango elegido arriba (son sobre el estado actual, no sobre un periodo)
-  const sched=getTodayScheduled();
-  const doneCount=sched.filter(eq=>isDoneToday(eq[0])).length;
-  const pctHoy=sched.length?Math.round(doneCount/sched.length*100):100;
-  const turnos=[1,2].map(t=>{
-    const insT=all.filter(i=>Number(i.turno)===t);
-    let b=0,m=0,r=0;
-    insT.forEach(ins=>ins.items.forEach(it=>{if(it.estado==='b')b++;else if(it.estado==='m')m++;else r++;}));
-    const tot=b+m+r;
-    return{turno:t,pct:tot?Math.round(m/tot*100):0,total:insT.length};
-  });
-  const secMap={};
-  all.forEach(ins=>{
-    const malos=ins.items.filter(it=>it.estado==='m').length;
-    if(!malos)return;
-    secMap[ins.seccion]=(secMap[ins.seccion]||0)+malos;
-  });
-  const secArr=Object.entries(secMap).sort((a,b)=>b[1]-a[1]);
-  const maxSec=secArr.length?secArr[0][1]:1;
-  const umbral=Math.max(config.cycleDays*2,14);
-  const sinReciente=getEquiposSinInspeccionReciente();
-  // Tendencia semanal de % ítems malos (agrupado por semana, lunes como inicio)
-  const weekMap={};
-  all.forEach(ins=>{
-    const d=new Date(ins.savedAt);const day=(d.getDay()+6)%7;
-    d.setHours(0,0,0,0);d.setDate(d.getDate()-day);
-    const wk=dateStr(d);
-    if(!weekMap[wk])weekMap[wk]={b:0,m:0,r:0,label:d};
-    ins.items.forEach(it=>{if(it.estado==='b')weekMap[wk].b++;else if(it.estado==='m')weekMap[wk].m++;else weekMap[wk].r++;});
-  });
-  const weeks=Object.keys(weekMap).sort().slice(-12).map(wk=>{
-    const w=weekMap[wk];const tot=w.b+w.m+w.r;
-    return{fecha:w.label,pct:tot?Math.round(w.m/tot*100):0,total:tot};
-  });
-  el.innerHTML=`
-    <div style="padding:0 12px 4px;font-size:11px;color:var(--sub)">Mostrando: ${repRangeLabel()}</div>
-    <div class="kpi-row">
-      <div class="kpi-card"><div class="kpi-num">${totalIns}</div><div class="kpi-label">Inspecciones (${repRangeLabel()})</div></div>
-      <div class="kpi-card"><div class="kpi-num">${pctHoy}%</div><div class="kpi-label">Cumplimiento hoy (${doneCount}/${sched.length})</div></div>
-      <div class="kpi-card"><div class="kpi-num">${pctMalos}%</div><div class="kpi-label">Ítems en mal estado</div></div>
-    </div>
-    <div class="section-head">Comparativo por turno (% ítems malos)</div>
-    <div class="card">
-      ${turnos.map(t=>`<div class="bar-row">
-          <div class="bar-label">T${t.turno} · ${t.turno===1?'Día':'Noche'}</div>
-          <div class="bar-track"><div class="bar-fill" style="width:${t.pct}%"></div></div>
-          <div class="bar-val">${t.pct}%</div>
-        </div>`).join('')}
-      <div style="font-size:11px;color:var(--sub);margin-top:2px">Basado en ${turnos.reduce((a,t)=>a+t.total,0)} inspecciones en este periodo</div>
-    </div>
-    <div class="section-head">Secciones con más ítems malos</div>
-    <div class="card">
-      ${secArr.length?secArr.map(([sec,cnt])=>`<div class="bar-row">
-          <div class="bar-label">${sec}</div>
-          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(cnt/maxSec*100)}%"></div></div>
-          <div class="bar-val">${cnt}</div>
-        </div>`).join(''):'<div style="text-align:center;color:var(--sub);font-size:12px;padding:10px">Sin datos en este periodo.</div>'}
-    </div>
-    <div class="section-head">Tendencia semanal (% ítems malos)</div>
-    <div class="card">
-      ${weeks.length?weeks.map(w=>`<div class="bar-row">
-          <div class="bar-label">${w.fecha.toLocaleDateString('es-MX',{day:'2-digit',month:'short'})}</div>
-          <div class="bar-track"><div class="bar-fill" style="width:${w.pct}%"></div></div>
-          <div class="bar-val">${w.pct}%</div>
-        </div>`).join(''):'<div style="text-align:center;color:var(--sub);font-size:12px;padding:10px">Aún no hay suficientes datos para una tendencia.</div>'}
-      ${weeks.length?`<div style="font-size:11px;color:var(--sub);margin-top:2px">Últimas ${weeks.length} semana${weeks.length!==1?'s':''} con datos, agrupadas de lunes a domingo</div>`:''}
-    </div>
-    <div class="section-head">⚠ Equipos sin inspección reciente (${umbral}+ días, sobre todo el historial)</div>
-    <div class="card">
-      ${sinReciente.length?sinReciente.map(x=>`<div class="warn-row">
-          <span><strong>${x.eq[0]}</strong> · ${x.eq[1]}</span>
-          <span style="color:var(--red);font-weight:700">${x.dias===null?'Nunca':x.dias+' días'}</span>
-        </div>`).join(''):'<div style="text-align:center;color:var(--sub);font-size:12px;padding:10px">Todos los equipos tienen inspecciones recientes.</div>'}
-    </div>`;
+  let M=0,R=0;all.forEach(ins=>(ins.items||[]).forEach(it=>{if(it.estado==='m')M++;else if(it.estado==='r')R++;}));
+  const t1=all.filter(i=>Number(i.turno)===1).length,t2=all.filter(i=>Number(i.turno)===2).length;
+  // Cumplimiento del periodo: lo programado hasta hoy dentro del rango (misma regla que el Roll)
+  const hoy0=new Date(TODAY);hoy0.setHours(0,0,0,0);let ini,fin=hoy0;
+  if(repRange.mode==='week'){ini=new Date(hoy0);ini.setDate(ini.getDate()-7);}
+  else if(repRange.mode==='month'){ini=new Date(hoy0);ini.setDate(ini.getDate()-30);}
+  else if(repRange.mode==='custom'&&repRange.from){ini=new Date(repRange.from+'T00:00:00');}
+  else{ini=new Date(getStartDate());ini.setHours(0,0,0,0);}
+  if(repRange.mode==='custom'&&repRange.to){const t=new Date(repRange.to+'T00:00:00');if(t<fin)fin=t;}
+  const leg=buildLegacyCoveredKeys(),hs=dateStr(hoy0);let P=0,H=0;
+  for(let d=new Date(ini);d<=fin;d.setDate(d.getDate()+1)){const ds=dateStr(d);
+    equipos.forEach((eq,gi)=>{if(!isScheduled(gi,d))return;const ok=inspecciones.some(x=>x.equipoId===eq[0]&&(x.fecha===ds||insFechaProg(x)===ds))||leg.has(eq[0]+'::'+ds);
+      if(ds===hs&&!ok)return;P++;if(ok)H++;});}
+  const pct=P?Math.round(H/P*100):null;
+  // Reincidencias activas (misma regla que la pestaña Reincidencias)
+  const res=config.reincResueltas||{},map={};
+  all.forEach(ins=>(ins.items||[]).forEach(it=>{if(it.estado!=='m')return;const k=ins.equipoId+'||'+it.nombre;if(ins.savedAt<=(res[k]||0))return;
+    map[k]=map[k]||{eq:ins.equipoId,falla:it.nombre,veces:0,ultima:ins.fecha};map[k].veces++;if(ins.fecha>map[k].ultima)map[k].ultima=ins.fecha;}));
+  const rein=Object.values(map).filter(x=>x.veces>=2).sort((a,b)=>b.veces-a.veces).map(x=>{const e=equipos.find(q=>q[0]===x.eq);return{...x,eq:x.eq+(e?' · '+e[1]:''),ultima:fmtFechaCorta(x.ultima)};});
+  // ✘ por área y turno
+  const ar={};all.forEach(ins=>{const n=(ins.items||[]).filter(it=>it.estado==='m').length;if(!n)return;const k=ins.area||ins.seccion||'—';ar[k]=ar[k]||{sec:k,t1:0,t2:0};ar[k][Number(ins.turno)===2?'t2':'t1']+=n;});
+  // Hallazgo más reciente (con foto si la hay)
+  let det=null;const cm=all.filter(i=>(i.items||[]).some(it=>it.estado==='m')).sort((a,b)=>b.savedAt-a.savedAt);
+  const tieneF=x=>x.fotoAntesThumbUrl||x.fotoAntesUrl||x.fotoDespuesThumbUrl||x.fotoDespuesUrl;
+  if(cm.length){const ins=cm.find(i=>i.items.some(it=>it.estado==='m'&&tieneF(it)))||cm[0],its=ins.items.filter(it=>it.estado==='m'),it=its.find(tieneF)||its[0];
+    det={equipo:ins.equipoId+' · '+ins.equipoNombre,hallazgo:it.nombre+(its.length>1?' (+'+(its.length-1)+' más)':''),fecha:fmtFechaCorta(ins.fecha)+' · T'+ins.turno,quien:ins.mecanico||'',
+      antes:it.fotoAntesThumbUrl||it.fotoAntesUrl||'',despues:it.fotoDespuesThumbUrl||it.fotoDespuesUrl||''};}
+  // Tendencia semanal (lunes a domingo)
+  const wk={};all.forEach(ins=>{const d=new Date(ins.savedAt);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));const k=dateStr(d);
+    wk[k]=wk[k]||{b:0,m:0,r:0};(ins.items||[]).forEach(it=>{if(it.estado==='b')wk[k].b++;else if(it.estado==='m')wk[k].m++;else if(it.estado==='r')wk[k].r++;});});
+  const sem=Object.keys(wk).sort().slice(-12).map(k=>{const w=wk[k],t=w.b+w.m+w.r;return{lbl:'Sem. del '+fmtFechaCorta(k),pct:t?Math.round(w.m/t*100):0};});
+  el.innerHTML='<div class="gx-res">'+gxResumen({rango:repRangeLabel(),
+    kpis:[['Inspecciones',all.length,'T1: '+t1+' · T2: '+t2],['Cumplimiento del periodo',pct===null?'—':pct+'%',H+' de '+P+' programadas'],['Hallazgos (✘ Malo)',M,'Regulares (~): '+R],['Reincidencias activas',rein.length,'2+ veces el mismo punto']],
+    turnos:Object.values(ar).sort((a,b)=>(b.t1+b.t2)-(a.t1+a.t2)),rein,reinAct:"repTabSwitch('reinc')",det,pdfAct:"repTabSwitch('critico')",sem})+'</div>';
 }
 
 // --- RANKING DE EQUIPOS ---
@@ -2586,7 +2700,6 @@ function renderRepExport(){
   const el=document.getElementById('rep-tab-export');
   el.innerHTML=`<div class="card">
       <div style="font-size:12px;color:var(--sub);margin-bottom:10px">Los archivos se descargan en formato CSV, compatibles con Excel y Google Sheets.</div>
-      <button class="export-btn" onclick="exportHoyCSV()">📥 Reporte de hoy</button>
       <button class="export-btn" onclick="exportRangoCSV()">📥 Rango seleccionado (${repRangeLabel()})</button>
       <button class="export-btn" onclick="exportHistorialCSV()">📥 Historial completo</button>
       <button class="export-btn" onclick="exportRankingCSV()">📥 Ranking de equipos</button>
