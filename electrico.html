@@ -241,7 +241,7 @@ table.gx-roll td,table.gx-roll th{cursor:pointer}
 <div id="app">
   <div id="header">
     <a href="./" onclick="try{sessionStorage.removeItem('mtto-area')}catch(e){}" title="Volver a la portada">‹</a>
-    <h1>Mtto Eléctrico / Autom. – MRT <small>e4</small></h1>
+    <h1>Mtto Eléctrico / Autom. – MRT <small>e5</small></h1>
     <div class="tz"><button id="tz-menos" onclick="tzCambia(-1)"><small>A</small>−</button><button id="tz-mas" onclick="tzCambia(1)">A+</button></div>
     <span class="turno" id="turno-badge">T1</span>
     <div id="sync-dot" title="Sin conexión"></div>
@@ -367,7 +367,7 @@ const dbDel=(s,k)=>dbOp(s,'readwrite',st=>st.delete(k)).catch(()=>{});
 const dbAll=s=>dbOp(s,'readonly',st=>st.getAll()).catch(()=>[]);
 
 async function sbLeerConfig(){const r=await fetch(SB_URL+'/rest/v1/electrico_config?key=eq.global&select=value,updated_at',{headers:SB_H,cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const rows=await r.json();if(!rows.length)throw new Error('Sin fila');return rows[0];}
-async function sbGuardarConfig(value){const now=new Date().toISOString();const r=await fetch(SB_URL+'/rest/v1/electrico_config?key=eq.global',{method:'PATCH',headers:{...SB_H,'Prefer':'return=representation'},body:JSON.stringify({value,updated_at:now})});if(!r.ok)throw new Error('HTTP '+r.status);const rows=await r.json();return rows[0].updated_at;}
+async function sbGuardarConfig(value){value=await gxkCifrar(value); /* v49 */const now=new Date().toISOString();const r=await fetch(SB_URL+'/rest/v1/electrico_config?key=eq.global',{method:'PATCH',headers:{...SB_H,'Prefer':'return=representation'},body:JSON.stringify({value,updated_at:now})});if(!r.ok)throw new Error('HTTP '+r.status);const rows=await r.json();return rows[0].updated_at;}
 async function cargar(){
   const cache=lsGet('elc-config');if(cache&&cache.value){cfg={...clone(DEFAULT_CFG),...cache.value};remoteAt=cache.updated_at;}
   try{const row=await sbLeerConfig();cfg={...clone(DEFAULT_CFG),...row.value};remoteAt=row.updated_at;lsSet('elc-config',row);setDot(true);}catch(_){setDot(false);}
@@ -406,6 +406,28 @@ async function syncTodo(){
 }
 
 function getTurno(){const h=new Date().getHours();return(h>=cfg.turno1Start&&h<cfg.turno2Start)?1:2;}
+/* ===== v49 · CONTRASEÑAS CIFRADAS (mismo código en index, diesel y electrico) =====
+   Se guarda solo una huella PBKDF2-SHA256 con sal por usuario («pbkdf2$iter$sal$hex»), nunca la contraseña.
+   El inicio de sesión compara la huella EN LA TABLET: funciona igual con o sin internet.
+   Compatibilidad: si una contraseña aún está en texto, se acepta y se cifra la próxima vez que Admin guarde. */
+const GXK_IT=120000;
+function gxkEs(v){return typeof v==='string'&&v.startsWith('pbkdf2$');}
+function gxkHex(b){return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function gxkHash(pass,salt,it){salt=salt||gxkHex(crypto.getRandomValues(new Uint8Array(16)));it=it||GXK_IT;const te=new TextEncoder();
+  const k=await crypto.subtle.importKey('raw',te.encode(String(pass)),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:te.encode(salt),iterations:it,hash:'SHA-256'},k,256);
+  return 'pbkdf2$'+it+'$'+salt+'$'+gxkHex(bits);}
+async function gxkOk(guardada,tecleada){if(guardada==null||guardada==='')return false;guardada=String(guardada);
+  if(!gxkEs(guardada))return guardada===String(tecleada);
+  const p=guardada.split('$');try{return (await gxkHash(tecleada,p[2],+p[1]))===guardada;}catch(e){return false;}}
+async function gxkCifrar(c){ // cifra lo que siga en texto (usuarios y contraseña de Admin) antes de guardar
+  if(!c||!(window.crypto&&crypto.subtle))return c;
+  for(const u of (c.usuarios||[]))if(u&&u.password!=null&&String(u.password)!==''&&!gxkEs(String(u.password)))u.password=await gxkHash(u.password);
+  if(c.adminPin!=null&&String(c.adminPin)!==''&&!gxkEs(String(c.adminPin)))c.adminPin=await gxkHash(c.adminPin);
+  return c;}
+function gxkVer(v){return gxkEs(String(v||''))?'🔒 cifrada':String(v==null?'':v);}
+const GXK_PH='🔒 cifrada — escribe una nueva para cambiarla';
+
 function usuario(){try{return sessionStorage.getItem('elc-user')||null;}catch(_){return null;}}
 function isAdmin(){try{return sessionStorage.getItem('elc-admin')==='1';}catch(_){return false;}}
 function diasDeEquipos(d){const m={};let k=0;const pd=Math.max(1,d.equiposPorDia|0);d.equipos.forEach(e=>{if(e.enCiclo!==false){m[e.id]=Math.floor(k/pd)+1;k++;}});return{m,total:k};}
@@ -428,7 +450,7 @@ function pintarActual(){
   if(v.id==='view-home')renderHome();else if(v.id==='view-form')renderForm();else if(v.id==='view-roll')renderRoll();else if(v.id==='view-reports')renderReports();else if(v.id==='view-admin')renderAdmin();
 }
 
-function doLogin(){const n=$('lg-user').value,p=$('lg-pass').value;const u=(cfg.usuarios||[]).find(x=>x.nombre===n);if(!u||String(u.password)!==p){$('lg-err').textContent='Nombre o contraseña incorrectos';return;}try{sessionStorage.setItem('elc-user',n);}catch(_){}renderHome();}
+async function doLogin(){const n=$('lg-user').value,p=$('lg-pass').value;const u=(cfg.usuarios||[]).find(x=>x.nombre===n);if(!u||!(await gxkOk(u.password,p))){$('lg-err').textContent='Nombre o contraseña incorrectos';return;}try{sessionStorage.setItem('elc-user',n);}catch(_){}renderHome();}
 function logout(){if(FORM&&!confirm('Hay una rutina abierta sin guardar. ¿Salir?'))return;FORM=null;try{sessionStorage.removeItem('elc-user');}catch(_){}renderHome();}
 
 function gxDatoElc(e){ // última medición registrada del activo
@@ -651,9 +673,9 @@ function renderAdmin(){
     body=`<div class="pad"><div class="field"><label>Fecha arranque ciclo</label><input type="date" value="${esc(d.startDate)}" onchange="draft.startDate=this.value;showView('admin')"></div><div class="field"><label>Contar atrasos desde</label><input type="date" value="${esc(d.atrasosDesde||'')}" onchange="draft.atrasosDesde=this.value;showView('admin')"><div class="hint">Lo programado antes de esta fecha no sale como vencido.</div></div>
       <div class="two"><div class="field"><label>Equipos por día</label><input type="number" value="${d.equiposPorDia}" onchange="draft.equiposPorDia=+this.value||1;showView('admin')"></div>
       <div class="field"><label>Ciclo (días)</label><input type="number" value="${d.cycleDays}" onchange="draft.cycleDays=+this.value||15;showView('admin')"></div></div>
-      <div class="field"><label>Contraseña Admin</label><input type="text" value="${esc(d.adminPin)}" onchange="draft.adminPin=this.value;showView('admin')"></div></div>`;
+      <div class="field"><label>Contraseña Admin</label><input type="text" value="${gxkEs(String(d.adminPin))?'':esc(d.adminPin)}" placeholder="${gxkEs(String(d.adminPin))?GXK_PH:''}" onchange="if(this.value.trim()){draft.adminPin=this.value.trim();showView('admin')}"></div></div>`;
   }else if(curTab==='usuarios'){
-    body=`<div class="pad">${d.usuarios.map((u,i)=>`<div class="line"><span style="flex:1"><b>${esc(u.nombre)}</b> · <code>${esc(u.password)}</code></span><button class="del" onclick="draft.usuarios.splice(${i},1);showView('admin')">✕</button></div>`).join('')}
+    body=`<div class="pad">${d.usuarios.map((u,i)=>`<div class="line"><span style="flex:1"><b>${esc(u.nombre)}</b> · <code>${esc(gxkVer(u.password))}</code></span><button class="del" onclick="draft.usuarios.splice(${i},1);showView('admin')">✕</button></div>`).join('')}
       <div class="two" style="margin-top:10px"><input type="text" id="nu-n" placeholder="Nombre"><input type="text" id="nu-p" placeholder="Contraseña"><button class="btn btn-green btn-sm" onclick="if($('nu-n').value){draft.usuarios.push({nombre:$('nu-n').value.trim(),puesto:'Técnico',password:$('nu-p').value.trim()});showView('admin');}">＋</button></div></div>`;
   }else if(curTab==='equipos'){
     body=`<div class="pad">${d.equipos.map((e,i)=>`<div class="line"><span class="chip c-${esc(e.categoria)}"></span><span style="flex:1"><b>${esc(e.id)}</b> · ${esc(e.nombre)}</span><button class="del" onclick="draft.equipos.splice(${i},1);showView('admin')">✕</button></div>`).join('')}
@@ -663,7 +685,7 @@ function renderAdmin(){
   }
   v.innerHTML=`<div class="tabs">${[['config','Configuración'],['usuarios','Usuarios'],['equipos','Activos']].map(([k,t])=>`<div class="${curTab===k?'on':''}" onclick="curTab='${k}';renderAdmin()">${t}</div>`).join('')}</div>${body}`;
 }
-function loginAdm(){if($('adm-p').value===String(cfg.adminPin)){try{sessionStorage.setItem('elc-admin','1');}catch(_){}showView('admin');}else toast('Contraseña incorrecta',false);}
+async function loginAdm(){if(await gxkOk(cfg.adminPin,$('adm-p').value)){try{sessionStorage.setItem('elc-admin','1');}catch(_){}showView('admin');}else toast('Contraseña incorrecta',false);}
 function descartar(){draft=clone(cfg);showView('admin');}
 async function guardar(){try{const at=await sbGuardarConfig(draft);cfg=clone(draft);remoteAt=at;lsSet('elc-config',{value:cfg,updated_at:at});toast('✔ Guardado en Supabase');showView('admin');}catch(e){toast('No se pudo guardar: '+e.message,false);}}
 

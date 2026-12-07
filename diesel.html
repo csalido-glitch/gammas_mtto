@@ -382,7 +382,7 @@ table.gx-roll td,table.gx-roll th{cursor:pointer}
    la tabla diesel_config (clave 'global'). Todo lo que guarda en el
    navegador lleva prefijo dsl- para no tocar nada de Gammas.
    ===================================================================== */
-const VERSION='d8';
+const VERSION='d9';
 const SB_URL='https://ewgcufflruljsemexded.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3Z2N1ZmZscnVsanNlbWV4ZGVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg5OTkwNDgsImV4cCI6MjEwNDU3NTA0OH0.K3agZNVCCYbp6qDNLQjZKvCv_jTbVDvdSAAdtSErKBM';
 const SB_H={'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};
@@ -426,6 +426,7 @@ async function sbLeerConfig(){
   return rows[0];
 }
 async function sbGuardarConfig(value){
+  value=await gxkCifrar(value); // v49
   const now=new Date().toISOString();
   const r=await fetch(SB_URL+'/rest/v1/diesel_config?key=eq.global',{method:'PATCH',
     headers:{...SB_H,'Prefer':'return=representation'},body:JSON.stringify({value,updated_at:now})});
@@ -465,10 +466,32 @@ function showView(v){
 }
 
 /* ---------- admin: acceso ---------- */
+/* ===== v49 · CONTRASEÑAS CIFRADAS (mismo código en index, diesel y electrico) =====
+   Se guarda solo una huella PBKDF2-SHA256 con sal por usuario («pbkdf2$iter$sal$hex»), nunca la contraseña.
+   El inicio de sesión compara la huella EN LA TABLET: funciona igual con o sin internet.
+   Compatibilidad: si una contraseña aún está en texto, se acepta y se cifra la próxima vez que Admin guarde. */
+const GXK_IT=120000;
+function gxkEs(v){return typeof v==='string'&&v.startsWith('pbkdf2$');}
+function gxkHex(b){return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function gxkHash(pass,salt,it){salt=salt||gxkHex(crypto.getRandomValues(new Uint8Array(16)));it=it||GXK_IT;const te=new TextEncoder();
+  const k=await crypto.subtle.importKey('raw',te.encode(String(pass)),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:te.encode(salt),iterations:it,hash:'SHA-256'},k,256);
+  return 'pbkdf2$'+it+'$'+salt+'$'+gxkHex(bits);}
+async function gxkOk(guardada,tecleada){if(guardada==null||guardada==='')return false;guardada=String(guardada);
+  if(!gxkEs(guardada))return guardada===String(tecleada);
+  const p=guardada.split('$');try{return (await gxkHash(tecleada,p[2],+p[1]))===guardada;}catch(e){return false;}}
+async function gxkCifrar(c){ // cifra lo que siga en texto (usuarios y contraseña de Admin) antes de guardar
+  if(!c||!(window.crypto&&crypto.subtle))return c;
+  for(const u of (c.usuarios||[]))if(u&&u.password!=null&&String(u.password)!==''&&!gxkEs(String(u.password)))u.password=await gxkHash(u.password);
+  if(c.adminPin!=null&&String(c.adminPin)!==''&&!gxkEs(String(c.adminPin)))c.adminPin=await gxkHash(c.adminPin);
+  return c;}
+function gxkVer(v){return gxkEs(String(v||''))?'🔒 cifrada':String(v==null?'':v);}
+const GXK_PH='🔒 cifrada — escribe una nueva para cambiarla';
+
 function isAdmin(){try{return sessionStorage.getItem('dsl-admin')==='1';}catch(_){return false;}}
-function admLogin(){
+async function admLogin(){
   if(!cfg){$('adm-err').textContent='Todavía no se carga la configuración. Revisa la conexión.';return;}
-  if($('adm-pin').value===String(cfg.adminPin)){
+  if(await gxkOk(cfg.adminPin,$('adm-pin').value)){
     try{sessionStorage.setItem('dsl-admin','1');}catch(_){}
     $('adm-pin').value='';$('adm-err').textContent='';renderAdmin();
   }else $('adm-err').textContent='Contraseña incorrecta';
@@ -545,7 +568,7 @@ function renderPanel(){
         <div class="field"><label>Turno 2 inicia (hora)</label><input type="number" min="0" max="23" value="${d.turno2Start}" onchange="set('turno2Start',parseInt(this.value)||0)"></div>
       </div>
       <div class="field"><label>Folio inicial de servicios</label><input type="number" min="1" value="${d.folioInicial||1}" onchange="set('folioInicial',parseInt(this.value)||1)"><div class="hint">Se usa al arrancar; después Supabase numera solo.</div></div>
-      <div class="field"><label>Contraseña de administrador Diésel</label><input type="text" maxlength="20" value="${esc(d.adminPin)}" onchange="set('adminPin',this.value.trim())"></div>
+      <div class="field"><label>Contraseña de administrador Diésel</label><input type="text" maxlength="20" value="${gxkEs(String(d.adminPin))?'':esc(d.adminPin)}" placeholder="${gxkEs(String(d.adminPin))?GXK_PH:''}" onchange="if(this.value.trim())set('adminPin',this.value.trim())"></div>
       <div class="hint">Última vez guardado: ${remoteAt?new Date(remoteAt).toLocaleString('es-MX'):'—'}</div>
       <div class="hint" style="margin:16px 0 6px">Fuerza que todos los celulares recarguen y tomen el código más nuevo.</div>
       <button class="btn btn-ghost w100" onclick="forzarActualizacion()">🚀 Forzar actualización en todos los dispositivos</button>`;
@@ -556,7 +579,7 @@ function renderPanel(){
         <div class="eqbox">
           <input type="text" value="${esc(u.nombre)}" placeholder="Nombre" onchange="set('usuarios.${i}.nombre',this.value.trim())">
           <div class="r"><input type="text" value="${esc(u.puesto||'')}" placeholder="Puesto" onchange="set('usuarios.${i}.puesto',this.value.trim())" style="flex:2">
-          <input type="text" value="${esc(u.password)}" placeholder="Contraseña" maxlength="12" onchange="set('usuarios.${i}.password',this.value.trim())" style="flex:1;font-family:monospace"></div>
+          <input type="text" value="${gxkEs(String(u.password))?'':esc(u.password)}" placeholder="${gxkEs(String(u.password))?'🔒 cifrada':'Contraseña'}" title="${gxkEs(String(u.password))?GXK_PH:''}" maxlength="12" onchange="if(this.value.trim())set('usuarios.${i}.password',this.value.trim())" style="flex:1;font-family:monospace"></div>
         </div>
         <button class="del" onclick="delUsuario(${i})">✕</button></div>`).join('')+
       `<div class="sub-h">＋ Agregar usuario</div>
@@ -704,10 +727,10 @@ function equiposCiclo(){return cfg.equipos.filter(e=>e.enCiclo!==false&&diasDeEq
 
 /* ---------- sesión del mecánico ---------- */
 function usuario(){try{return sessionStorage.getItem('dsl-user')||null;}catch(_){return null;}}
-function doLogin(){
+async function doLogin(){
   const n=$('lg-user').value,p=$('lg-pass').value;
   const u=(cfg.usuarios||[]).find(x=>x.nombre===n);
-  if(!u||String(u.password)!==p){$('lg-err').textContent='Nombre o contraseña incorrectos';return;}
+  if(!u||!(await gxkOk(u.password,p))){$('lg-err').textContent='Nombre o contraseña incorrectos';return;}
   try{sessionStorage.setItem('dsl-user',n);}catch(_){}
   renderHome();
 }

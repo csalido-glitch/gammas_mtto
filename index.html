@@ -449,7 +449,7 @@ table.gx-roll td,table.gx-roll th{cursor:pointer}
       <h4>Mtto Eléctrico / Automatización</h4><p>Subestaciones, CCM, VFD, motores e instrumentación</p>
     </button>
     <div class="p-pie">Cada área pide su usuario al entrar.</div>
-    <div class="p-pie" id="p-version" style="margin-top:14px;font-size:11px;opacity:.7">Versión v48 · 7-dic-26</div>
+    <div class="p-pie" id="p-version" style="margin-top:14px;font-size:11px;opacity:.7">Versión v49 · 7-dic-26</div>
   </div>
 </div>
 <script>
@@ -474,7 +474,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="app">
   <div id="header">
     <svg width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
-    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v48</span></h1>
+    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v49</span></h1>
     <div id="sync-dot" title="En línea"></div>
     <button id="theme-btn" onclick="toggleTheme()" title="Cambiar tema" style="background:none;border:none;cursor:pointer;color:#fff;font-size:18px;padding:4px 6px;line-height:1;">☀️</button>
     <span id="turno-badge">T1 · Día</span>
@@ -1146,6 +1146,7 @@ async function fetchRemoteInspecciones(){
 
 // --- CONFIG CENTRAL ---
 async function sbPushConfig(cfg){
+  await gxkCifrar(cfg); // v49
   const row={key:'global',value:cfg,updated_at:new Date().toISOString()};
   try{
     // Intenta PATCH primero (actualizar fila existente)
@@ -1509,12 +1510,12 @@ function renderLoginOptions(){
   sel.innerHTML='<option value="">— Selecciona tu nombre —</option>'+
     config.usuarios.map(u=>`<option value="${u.nombre}">${u.nombre}</option>`).join('');
 }
-function doLogin(){
+async function doLogin(){
   const nombre=document.getElementById('login-user').value;
   const pass=document.getElementById('login-pass').value;
   const err=document.getElementById('login-err');
   const u=config.usuarios.find(x=>x.nombre===nombre);
-  if(!u||u.password!==pass){err.textContent='Nombre o contraseña incorrectos';return;}
+  if(!u||!(await gxkOk(u.password,pass))){err.textContent='Nombre o contraseña incorrectos';return;}
   err.textContent='';
   session.user=nombre;
   try{sessionStorage.setItem('loggedUser',nombre);}catch(_){}
@@ -2375,11 +2376,33 @@ function renderRoll(){ // v45 · estándar 3 áreas: vista Semana (por defecto) 
 // =====================================================================
 // PIN SYSTEM (shared for reports + admin)
 // =====================================================================
+/* ===== v49 · CONTRASEÑAS CIFRADAS (mismo código en index, diesel y electrico) =====
+   Se guarda solo una huella PBKDF2-SHA256 con sal por usuario («pbkdf2$iter$sal$hex»), nunca la contraseña.
+   El inicio de sesión compara la huella EN LA TABLET: funciona igual con o sin internet.
+   Compatibilidad: si una contraseña aún está en texto, se acepta y se cifra la próxima vez que Admin guarde. */
+const GXK_IT=120000;
+function gxkEs(v){return typeof v==='string'&&v.startsWith('pbkdf2$');}
+function gxkHex(b){return Array.from(new Uint8Array(b)).map(x=>x.toString(16).padStart(2,'0')).join('');}
+async function gxkHash(pass,salt,it){salt=salt||gxkHex(crypto.getRandomValues(new Uint8Array(16)));it=it||GXK_IT;const te=new TextEncoder();
+  const k=await crypto.subtle.importKey('raw',te.encode(String(pass)),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',salt:te.encode(salt),iterations:it,hash:'SHA-256'},k,256);
+  return 'pbkdf2$'+it+'$'+salt+'$'+gxkHex(bits);}
+async function gxkOk(guardada,tecleada){if(guardada==null||guardada==='')return false;guardada=String(guardada);
+  if(!gxkEs(guardada))return guardada===String(tecleada);
+  const p=guardada.split('$');try{return (await gxkHash(tecleada,p[2],+p[1]))===guardada;}catch(e){return false;}}
+async function gxkCifrar(c){ // cifra lo que siga en texto (usuarios y contraseña de Admin) antes de guardar
+  if(!c||!(window.crypto&&crypto.subtle))return c;
+  for(const u of (c.usuarios||[]))if(u&&u.password!=null&&String(u.password)!==''&&!gxkEs(String(u.password)))u.password=await gxkHash(u.password);
+  if(c.adminPin!=null&&String(c.adminPin)!==''&&!gxkEs(String(c.adminPin)))c.adminPin=await gxkHash(c.adminPin);
+  return c;}
+function gxkVer(v){return gxkEs(String(v||''))?'🔒 cifrada':String(v==null?'':v);}
+const GXK_PH='🔒 cifrada — escribe una nueva para cambiarla';
+
 let adminUnlocked=false;
-function checkAdminPassword(){
+async function checkAdminPassword(){
   const input=document.getElementById('adm-pass-input');
   const err=document.getElementById('adm-pin-err');
-  if(input.value===config.adminPin){
+  if(await gxkOk(config.adminPin,input.value)){
     adminUnlocked=true;
     try{sessionStorage.setItem('pin_adm','1');}catch(_){}
     document.getElementById('adm-pin-gate').style.display='none';
@@ -2746,7 +2769,7 @@ function renderAdmPanel(){
         <div id="cfg-cycle-hint" style="font-size:11px;color:var(--sub);margin-top:3px"></div></div>
       <div class="field"><label>Turno 1 inicia (hora)</label><input type="number" id="cfg-t1" value="${config.turno1Start}" min="0" max="23"></div>
       <div class="field"><label>Turno 2 inicia (hora)</label><input type="number" id="cfg-t2" value="${config.turno2Start}" min="0" max="23"></div>
-      <div class="field"><label>Contraseña de Administrador</label><input type="text" id="cfg-apin" value="${config.adminPin}" maxlength="20"></div>
+      <div class="field"><label>Contraseña de Administrador</label><input type="text" id="cfg-apin" value="${gxkEs(String(config.adminPin))?'':config.adminPin}" placeholder="${gxkEs(String(config.adminPin))?GXK_PH:''}" maxlength="20"></div>
       <button class="btn btn-primary" onclick="saveConfig()">Guardar configuración</button>
       <div id="cfg-status" style="margin-top:10px;font-size:13px;font-weight:700;min-height:20px;"></div>
       <hr style="margin:16px 0;border:none;border-top:1px solid var(--border)">
@@ -2757,7 +2780,7 @@ function renderAdmPanel(){
     panel.innerHTML=`<div style="font-size:12px;color:var(--sub);margin-bottom:8px">${config.usuarios.length} usuario(s)</div>`+
       config.usuarios.map((u,i)=>`<div class="eq-line">
         <span class="eq-nom" style="flex:1">${u.nombre}</span>
-        <span style="font-size:11px;color:var(--sub);font-family:monospace">${u.password}</span>
+        <span style="font-size:11px;color:var(--sub);font-family:monospace">${gxkVer(u.password)}</span>
         <button class="del-btn" onclick="delUsuario(${i})">✕</button>
       </div>`).join('')+
       `<div style="margin-top:14px;font-weight:700;font-size:12px;margin-bottom:6px">+ Agregar usuario</div>
@@ -3043,7 +3066,8 @@ async function saveConfig(){
   config.cycleDays=parseInt(document.getElementById('cfg-cycle').value)||25;
   config.turno1Start=parseInt(document.getElementById('cfg-t1').value)||7;
   config.turno2Start=parseInt(document.getElementById('cfg-t2').value)||19;
-  config.adminPin=document.getElementById('cfg-apin').value||'8520';
+  const _ap=document.getElementById('cfg-apin').value.trim();if(_ap)config.adminPin=_ap;else if(!config.adminPin)config.adminPin='8520'; // vacío = no cambiar
+  await gxkCifrar(config);
   await persist('config',config);
   const st=document.getElementById('cfg-status');
   if(st){st.textContent='Guardando…';st.style.color='var(--sub)';}
@@ -3065,6 +3089,7 @@ async function addUsuario(){
   if(!nombre||!pass){toast('Falta nombre o contraseña',false);return;}
   if(config.usuarios.some(u=>u.nombre.toLowerCase()===nombre.toLowerCase())){toast('Ya existe ese usuario',false);return;}
   config.usuarios.push({nombre,password:pass});
+  await gxkCifrar(config);
   await persist('config',config);
   if(await isReallyOnline())await sbPushConfig(config);
   toast('✅ Usuario agregado');
