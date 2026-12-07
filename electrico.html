@@ -241,7 +241,7 @@ table.gx-roll td,table.gx-roll th{cursor:pointer}
 <div id="app">
   <div id="header">
     <a href="./" onclick="try{sessionStorage.removeItem('mtto-area')}catch(e){}" title="Volver a la portada">‹</a>
-    <h1>Mtto Eléctrico / Autom. – MRT <small>e3</small></h1>
+    <h1>Mtto Eléctrico / Autom. – MRT <small>e4</small></h1>
     <div class="tz"><button id="tz-menos" onclick="tzCambia(-1)"><small>A</small>−</button><button id="tz-mas" onclick="tzCambia(1)">A+</button></div>
     <span class="turno" id="turno-badge">T1</span>
     <div id="sync-dot" title="Sin conexión"></div>
@@ -469,7 +469,7 @@ function renderForm(){
     ${f.items.map((it,i)=>`<div class="it-row"><div class="it-top"><span>${i+1}. ${esc(it.n)}</span><div class="it-btns">
       ${['B','R','M'].map(k=>`<button class="it-btn ${it.e===k?'s'+k:''}" onclick="FORM.items[${i}].e=FORM.items[${i}].e==='${k}'?'':'${k}';renderForm()">${k==='B'?'✔':k==='R'?'~':'✘'}</button>`).join('')}</div></div>
       ${it.e==='M'||it.e==='R'?`<input type="text" placeholder="¿Qué se encontró?" value="${esc(it.c)}" oninput="FORM.items[${i}].c=this.value">`:''}
-      ${it.e==='M'?`<div class="fotos">${['antes','despues'].map(sl=>`<div class="foto" onclick="pedirFoto(x=>tomarFotoIt(${i},'${sl}',x))">${it.nf[sl]?`<img src="${it.nf[sl]}"><button class="q" onclick="event.stopPropagation();delete FORM.items[${i}].nf['${sl}'];renderForm()">✕</button>`:`📷<span>${sl==='antes'?'Antes':'Después'}</span>`}</div>`).join('')}</div>`:''}</div>`).join('')}
+      ${it.e==='M'||it.e==='R'?`<div class="fotos">${['antes','despues'].map(sl=>`<div class="foto" onclick="pedirFoto(x=>tomarFotoIt(${i},'${sl}',x))">${it.nf[sl]?`<img src="${it.nf[sl]}"><button class="q" onclick="event.stopPropagation();delete FORM.items[${i}].nf['${sl}'];renderForm()">✕</button>`:`📷<span>${sl==='antes'?'Antes':'Después'}</span>`}</div>`).join('')}</div>`:''}</div>`).join('')}
     <div class="pad"><label>Comentarios técnicos / Respaldo PLC</label><textarea oninput="FORM.obs=this.value">${esc(f.obs)}</textarea></div>
     <div class="pad"><label>Refacciones / Sensores a requisitar</label><textarea oninput="FORM.nec=this.value">${esc(f.nec)}</textarea></div>
     <div class="pad"><div id="f-err" style="color:var(--red);font-size:12px;margin-bottom:6px"></div><button class="btn btn-green w100" id="f-save" onclick="guardarRevision()">Guardar rutina</button></div>`;
@@ -587,6 +587,23 @@ function renderRoll(){ // v45 · estándar 3 áreas
     k:{prog,ok,late,no},cols:dias.map(d=>{const dt=parseISO(d);return{dia:GX_DIAS[dt.getDay()],num:dt.getDate(),hoy:d===hoy};}),filas,ley:['pr','ok','late','no','ex','hoy','pa']});
 }
 
+/* v48 · hallazgos (MAL y REGULAR) con sus fotos y «Agregar foto» después: quien hizo la rutina (hasta GX_FOTO_DIAS días) o Admin */
+const GX_FOTO_DIAS=3;
+function gxPuedeFotos(r){if(isAdmin())return true;const u=usuario();return !!u&&u===r.tecnico&&diffDays(r.fecha,todayStr())<=GX_FOTO_DIAS;}
+function elcHall(r){const its=(r.items||[]).map((i,k)=>({i,k})).filter(x=>x.i.e==='M'||x.i.e==='R');if(!its.length)return '<span class="tag t-comp">✔ Sin hallazgos</span>';const pu=gxPuedeFotos(r);
+  return its.map(({i,k})=>{const f=i.f||{};const th=['antes','despues'].filter(s=>f[s]).map(s=>f[s].thumb?`<a href="${f[s].url}" target="_blank" onclick="event.stopPropagation()"><img src="${f[s].thumb}" style="width:64px;height:64px;object-fit:cover;border-radius:8px;margin-right:6px"></a>`:`<span class="tag t-pend">📷 ${s} pendiente</span> `).join('');
+    const bt=pu?['antes','despues'].filter(s=>!f[s]).map(s=>` <button class="btn btn-ghost btn-sm" style="margin:3px 0 3px 4px;padding:3px 8px" onclick="event.stopPropagation();adjuntarRetroElc('${r.id}',${k},'${s}')">📷 Agregar ${s==='antes'?'antes':'después'}</button>`).join(''):'';
+    return `<div><span class="tag ${i.e==='M'?'t-no':'t-pend'}">${i.e==='M'?'✘':'~'}</span> <b>${esc(i.n)}</b>${i.c?': '+esc(i.c):''}${th?`<div style="margin:4px 0 6px 22px">${th}</div>`:''}${bt}</div>`;}).join('');}
+function adjuntarRetroElc(revId,k,slot){
+  const r0=revisiones.find(x=>x.id===revId);if(r0&&!gxPuedeFotos(r0)){toast('Solo quien hizo la rutina (hasta '+GX_FOTO_DIAS+' días) o Admin',false);return;}
+  pedirFoto(async file=>{const r=revisiones.find(x=>x.id===revId);if(!r||!r.items[k])return;
+    try{const d=await leerImagen(file,1000,.8),it=r.items[k],quien=usuario()||'Admin';
+      it.f=it.f||{};it.f[slot]={status:'pendiente'};it.fa=it.fa||{};it.fa[slot]={por:quien,at:new Date().toISOString()};
+      await dbPut('fotos',{id:`${r.id}_i${k}_${slot}`,insId:r.id,item:k,slot,full:d,thumb:await hacerThumb(d)});
+      r.pending=true;r.savedAt=Date.now();await dbPut('revisiones',r);
+      toast('📷 Foto agregada — subiendo…');renderReports();syncTodo();
+    }catch(e){toast('No se pudo procesar la foto',false);}});
+}
 function htmlResumenElc(L){ // v45 · estándar 3 áreas: pestaña «Resumen»
   let M=0,R=0;L.forEach(r=>(r.items||[]).forEach(i=>{if(i.e==='M')M++;else if(i.e==='R')R++;}));
   const t1=L.filter(r=>Number(r.turno)===1).length,t2=L.length-t1;
@@ -621,7 +638,7 @@ function renderReports(){
     const conReq=L.filter(x=>(x.necesidades||'').trim());
     h+=conReq.length?`<div class="card">${conReq.map(x=>`<div class="line"><div style="flex:1"><b>${esc(x.equipoId)} · ${esc(x.equipoNombre)}</b> <span class="hint">(${fmtFecha(x.fecha)})</span><div class="req">${esc(x.necesidades)}</div></div></div>`).join('')}</div>`:'<div class="vacio">Sin requisiciones pendientes.</div>';
   }else{
-    h+=L.length?L.map(r=>{const m=(r.items||[]).filter(i=>i.e==='M'),ab=repOpen===r.id;return`<div class="rep${ab?' ab':''}" onclick="repOpen=repOpen==='${r.id}'?null:'${r.id}';renderReports()"><span class="c"></span><span class="fo">${esc(r.equipoId)}</span><span class="eq"><b>${esc(r.equipoNombre)}</b><small>${esc(r.tecnico)} · T${r.turno}${m.length?` · <span style="color:var(--red)">${m.length} hallazgo(s)</span>`:''}</small></span><span class="fe">${fmtFecha(r.fecha)}</span><span>${ab?'▾':'▸'}</span></div>`+(ab?`<div class="det"><div><b>Mediciones:</b> ${esc(r.mediciones.v_amp||r.mediciones.valInst||'—')} ${r.mediciones.tempMax?'· Temp: '+esc(r.mediciones.tempMax)+'°C':''}</div>${m.length?m.map(i=>`<div><span class="tag t-no">✘</span> <b>${esc(i.n)}</b>${i.c?': '+esc(i.c):''}</div>`).join(''):'<span class="tag t-comp">✔ Sin hallazgos críticos</span>'}${r.observaciones?`<div><b>Obs:</b> ${esc(r.observaciones)}</div>`:''}${r.necesidades?`<div class="req">Requisitar: ${esc(r.necesidades)}</div>`:''}</div>`:'');}).join(''):'<div class="vacio">Sin registros en el periodo.</div>';
+    h+=L.length?L.map(r=>{const m=(r.items||[]).filter(i=>i.e==='M'),ab=repOpen===r.id;return`<div class="rep${ab?' ab':''}" onclick="repOpen=repOpen==='${r.id}'?null:'${r.id}';renderReports()"><span class="c"></span><span class="fo">${esc(r.equipoId)}</span><span class="eq"><b>${esc(r.equipoNombre)}</b><small>${esc(r.tecnico)} · T${r.turno}${m.length?` · <span style="color:var(--red)">${m.length} hallazgo(s)</span>`:''}</small></span><span class="fe">${fmtFecha(r.fecha)}</span><span>${ab?'▾':'▸'}</span></div>`+(ab?`<div class="det"><div><b>Mediciones:</b> ${esc(r.mediciones.v_amp||r.mediciones.valInst||'—')} ${r.mediciones.tempMax?'· Temp: '+esc(r.mediciones.tempMax)+'°C':''}</div>${elcHall(r)}${r.observaciones?`<div><b>Obs:</b> ${esc(r.observaciones)}</div>`:''}${r.necesidades?`<div class="req">Requisitar: ${esc(r.necesidades)}</div>`:''}</div>`:'');}).join(''):'<div class="vacio">Sin registros en el periodo.</div>';
   }
   v.innerHTML=h;
 }

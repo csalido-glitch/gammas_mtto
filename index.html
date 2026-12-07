@@ -449,7 +449,7 @@ table.gx-roll td,table.gx-roll th{cursor:pointer}
       <h4>Mtto Eléctrico / Automatización</h4><p>Subestaciones, CCM, VFD, motores e instrumentación</p>
     </button>
     <div class="p-pie">Cada área pide su usuario al entrar.</div>
-    <div class="p-pie" id="p-version" style="margin-top:14px;font-size:11px;opacity:.7">Versión v47 · 7-dic-26</div>
+    <div class="p-pie" id="p-version" style="margin-top:14px;font-size:11px;opacity:.7">Versión v48 · 7-dic-26</div>
   </div>
 </div>
 <script>
@@ -474,7 +474,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="app">
   <div id="header">
     <svg width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
-    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v47</span></h1>
+    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v48</span></h1>
     <div id="sync-dot" title="En línea"></div>
     <button id="theme-btn" onclick="toggleTheme()" title="Cambiar tema" style="background:none;border:none;cursor:pointer;color:#fff;font-size:18px;padding:4px 6px;line-height:1;">☀️</button>
     <span id="turno-badge">T1 · Día</span>
@@ -1894,6 +1894,7 @@ function _openFormDirect(eqId,tipo,fechaProg=null){
   showView('form');
 }
 function editInspeccionAdmin(id, addDespuesMode=false){
+  window.gxModoFotos=false;const _fo=document.getElementById('form-obs');if(_fo)_fo.readOnly=false;
   const ins=inspecciones.find(i=>i.id===id);
   if(!ins){toast('No se encontró esa inspección',false);return;}
   editingInsId=id;formItemStates={};formItemFotos={};
@@ -1943,6 +1944,7 @@ function editInspeccionAdmin(id, addDespuesMode=false){
   showView('form');
 }
 function setItem(idx,estado){
+  if(window.gxModoFotos)return; // v48: en «Agregar fotos» no se cambian estados
   const prev=formItemStates[idx];
   if(prev===estado)delete formItemStates[idx]; else formItemStates[idx]=estado;
   const s=formItemStates[idx];
@@ -2059,6 +2061,7 @@ async function saveFormEdit(){
       for(const slot of ['antes','despues']){
         const f=slots[slot];
         if(!f||f.existing)continue;
+        if(window.gxModoFotos&&item)item[slot==='antes'?'fotoAntesTarde':'fotoDespuesTarde']={por:session.user||'Admin',at:new Date().toISOString()}; // v48
         const fotoId=makeid();
         const suffix=slot==='antes'?'_a':'_d';
         const thumbBlob=await(await fetch(f.thumbData)).blob();
@@ -2104,7 +2107,16 @@ async function saveFormEdit(){
   closeForm();
   if(document.querySelector('#view-admin.active'))renderAdmPanel();
 }
-function closeForm(){showView('home');}
+function closeForm(){if(window.gxModoFotos){window.gxModoFotos=false;const v=document.querySelector('#view-reports');if(v){showView('reports');return;}}showView('home');}
+/* v48 · «Agregar fotos» después de guardar: quien hizo la inspección (hasta GX_FOTO_DIAS días) o Admin (sin límite). No deja cambiar estados ni borrar fotos ya guardadas. */
+const GX_FOTO_DIAS=3;
+function gxPuedeFotos(ins){if(adminUnlocked)return true;const u=session.user;if(!u||u!==ins.mecanico)return false;const a=new Date(ins.fecha+'T00:00:00'),h=new Date();h.setHours(0,0,0,0);return Math.round((h-a)/86400000)<=GX_FOTO_DIAS;}
+function gxAgregarFotos(id){const ins=inspecciones.find(i=>i.id===id);if(!ins)return;if(!gxPuedeFotos(ins)){toast('Solo quien hizo la inspección (hasta '+GX_FOTO_DIAS+' días) o Admin',false);return;}
+  editInspeccionAdmin(id,true);window.gxModoFotos=true;
+  const tag=document.getElementById('form-tipo-tag');if(tag){tag.textContent='📷 AGREGAR FOTOS';tag.className='tag tag-extra';}
+  document.querySelectorAll('#form-items .item-btn').forEach(b=>{b.disabled=true;b.style.opacity='.45';});
+  document.querySelectorAll('#form-items .foto-slot-del').forEach(b=>b.style.display='none');
+  const fo=document.getElementById('form-obs');if(fo)fo.readOnly=true;}
 
 // =====================================================================
 // SHEET
@@ -2502,7 +2514,7 @@ function renderRepList(){
       ${malos.length?`<div class="malos-box"><strong>⚠ Ítems en mal estado:</strong>${malos.map(it=>`<div>• ${it.nombre}</div>`).join('')}</div>`:''}
       ${ins.observaciones?`<div class="obs-box">💬 ${ins.observaciones}</div>`:''}
       <details style="margin-top:8px"><summary style="font-size:11px;color:var(--sub);cursor:pointer;user-select:none">Ver todos los ítems (${items_s.length})</summary><div style="margin-top:6px">${itemsHtml}</div></details>
-      <button onclick="event.stopPropagation();openForm('${ins.equipoId}','reinspeccion')" style="margin-top:8px;padding:7px 14px;border-radius:8px;border:none;background:var(--accent);color:#fff;font-size:12px;font-weight:700;cursor:pointer">🔄 Reinspeccionar este equipo</button>
+      <button onclick="event.stopPropagation();openForm('${ins.equipoId}','reinspeccion')" style="margin-top:8px;padding:7px 14px;border-radius:8px;border:none;background:var(--accent);color:#fff;font-size:12px;font-weight:700;cursor:pointer">🔄 Reinspeccionar este equipo</button>${gxPuedeFotos(ins)?`<button onclick="event.stopPropagation();gxAgregarFotos('${ins.id}')" style="margin:8px 0 0 6px;padding:7px 14px;border-radius:8px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-size:12px;font-weight:700;cursor:pointer">📷 Agregar fotos</button>`:''}
     </div>`;
   }).join('');
   el.innerHTML=`<div class="rep-table-wrap">

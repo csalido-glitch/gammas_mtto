@@ -382,7 +382,7 @@ table.gx-roll td,table.gx-roll th{cursor:pointer}
    la tabla diesel_config (clave 'global'). Todo lo que guarda en el
    navegador lleva prefijo dsl- para no tocar nada de Gammas.
    ===================================================================== */
-const VERSION='d7';
+const VERSION='d8';
 const SB_URL='https://ewgcufflruljsemexded.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3Z2N1ZmZscnVsanNlbWV4ZGVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg5OTkwNDgsImV4cCI6MjEwNDU3NTA0OH0.K3agZNVCCYbp6qDNLQjZKvCv_jTbVDvdSAAdtSErKBM';
 const SB_H={'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};
@@ -929,7 +929,7 @@ function renderForm(){
     ${f.items.map((it,i)=>`<div class="it-row"><div class="it-top"><span>${esc(it.n)}</span><div class="it-btns">
       ${['B','R','M'].map(k=>`<button class="it-btn ${it.e===k?'s'+k:''}" title="${k==='B'?'Bueno':k==='R'?'Regular':'Malo'}" onclick="marcarIt(${i},'${k}')">${k==='B'?'✔':k==='R'?'~':'✘'}</button>`).join('')}</div></div>
       ${it.e==='M'||it.e==='R'?`<input type="text" placeholder="¿Qué se encontró?" value="${esc(it.c)}" oninput="FORM.items[${i}].c=this.value">`:''}
-      ${it.e==='M'?`<div class="fotos it-fotos">${['antes','despues'].map(sl=>{const src=(it.nf&&it.nf[sl])||(it.f&&it.f[sl]&&it.f[sl].thumb);
+      ${it.e==='M'||it.e==='R'?`<div class="fotos it-fotos">${['antes','despues'].map(sl=>{const src=(it.nf&&it.nf[sl])||(it.f&&it.f[sl]&&it.f[sl].thumb);
         return `<div class="foto" onclick="pedirFoto(f=>tomarFotoIt(${i},'${sl}',f))">${src?`<img src="${src}"><button class="q" onclick="event.stopPropagation();quitarFotoIt(${i},'${sl}')">✕</button>`:`📷<span>${sl==='antes'?'Antes':'Después'}${it.f&&it.f[sl]&&it.f[sl].status==='pendiente'?' (pendiente de subir)':''}</span>`}</div>`;}).join('')}</div>`:''}</div>`).join('')}
     ${srvSeccion(f)}
     <div class="pad"><label>Comentarios generales</label><textarea oninput="FORM.obs=this.value">${esc(f.obs)}</textarea></div>
@@ -993,10 +993,10 @@ async function guardarRevision(){
   const id=orig?orig.id:'dsl-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
   const quien=orig?orig.mecanico:usuario(),hoy=orig?orig.fecha:todayStr();
   const r={id,equipoId:e.id,equipoNombre:e.nombre,categoria:e.categoria,tipo:f.tipo,turno:orig?orig.turno:getTurno(),mecanico:quien,fecha:hoy,
-    kmHorometro:Number(f.km),operador:f.operador.trim(),apoyo:(f.apoyo||'').trim(),items:f.items.map(i=>{const o={n:i.n,e:i.e,c:i.c.trim()};if(i.e==='M'&&i.f){const k={};for(const sl of ['antes','despues'])if(i.f[sl]&&!(i.nf&&i.nf[sl]))k[sl]=i.f[sl];if(Object.keys(k).length)o.f=k;}return o;}),
+    kmHorometro:Number(f.km),operador:f.operador.trim(),apoyo:(f.apoyo||'').trim(),items:f.items.map(i=>{const o={n:i.n,e:i.e,c:i.c.trim()};if((i.e==='M'||i.e==='R')&&i.f){const k={};for(const sl of ['antes','despues'])if(i.f[sl]&&!(i.nf&&i.nf[sl]))k[sl]=i.f[sl];if(Object.keys(k).length)o.f=k;}return o;}),
     observaciones:f.obs.trim(),necesidades:f.nec.trim(),fotos:orig?(f.exist||{}):{},savedAt:Date.now(),pending:true,
     editado:orig?{por:'Admin',at:new Date().toISOString()}:null};
-  for(let k=0;k<f.items.length;k++){const it=f.items[k];if(it.e!=='M'||!it.nf)continue;
+  for(let k=0;k<f.items.length;k++){const it=f.items[k];if((it.e!=='M'&&it.e!=='R')||!it.nf)continue;
     for(const sl of ['antes','despues'])if(it.nf[sl]){
       const full=await rotular(it.nf[sl],`${e.id} – ${it.n}`,`${fmtFecha(hoy)} • ${quien} • ${sl==='antes'?'Antes':'Después'}`);
       r.items[k].f=r.items[k].f||{};r.items[k].f[sl]={status:'pendiente'};
@@ -1241,7 +1241,7 @@ function detRev(r){
   const malos=(r.items||[]).filter(i=>i.e!=='B');
   const sv=servicios.find(x=>x.revisionId===r.id);
   return `<b>${r.categoria==='Ligero'?'Km':'Horómetro'}:</b> ${r.kmHorometro??'—'} · <b>Operador:</b> ${esc(r.operador||'—')}${r.apoyo?` · <b>Apoyo:</b> ${esc(r.apoyo)}`:''}<br>
-    ${malos.length?malos.map(i=>`<span class="tag ${i.e==='M'?'t-no':'t-pend'}">${i.e==='M'?'✘':'~'}</span> ${esc(i.n)}${i.c?': '+esc(i.c):''}${i.f&&fotoHtml(i.f)?`<div style="margin:4px 0 6px 22px">${fotoHtml(i.f)}</div>`:''}${i.e==='M'?['antes','despues'].filter(sl=>!(i.f&&i.f[sl])).map(sl=>` <button class="btn btn-ghost btn-sm" style="margin:3px 0 3px 4px;padding:3px 8px" onclick="event.stopPropagation();adjuntarRetro('${r.id}',${(r.items||[]).indexOf(i)},'${sl}')">📷 Adjuntar ${sl==='antes'?'antes':'después'}</button>`).join(''):''}`).join('<br>'):'<span class="tag t-comp">✔</span> Todo el checklist en buen estado'}
+    ${malos.length?malos.map(i=>`<span class="tag ${i.e==='M'?'t-no':'t-pend'}">${i.e==='M'?'✘':'~'}</span> ${esc(i.n)}${i.c?': '+esc(i.c):''}${i.f&&fotoHtml(i.f)?`<div style="margin:4px 0 6px 22px">${fotoHtml(i.f)}</div>`:''}${(i.e==='M'||i.e==='R')&&gxPuedeFotos(r)?['antes','despues'].filter(sl=>!(i.f&&i.f[sl])).map(sl=>` <button class="btn btn-ghost btn-sm" style="margin:3px 0 3px 4px;padding:3px 8px" onclick="event.stopPropagation();adjuntarRetro('${r.id}',${(r.items||[]).indexOf(i)},'${sl}')">📷 Adjuntar ${sl==='antes'?'antes':'después'}</button>`).join(''):''}`).join('<br>'):'<span class="tag t-comp">✔</span> Todo el checklist en buen estado'}
     ${r.observaciones?`<br><b>Comentarios:</b> ${esc(r.observaciones)}`:''}${r.necesidades?`<div class="req">Requisitar: ${esc(r.necesidades)}</div>`:''}
     ${fotoHtml(r.fotos)?`<div style="margin-top:6px">${fotoHtml(r.fotos)}</div>`:''}${sv?`<div class="srvbox">🔧 <b>Servicio ${folioTxt(sv)} · ${esc(sv.servicio)}:</b> ${esc(sv.descripcion)}${fotoHtml(sv.fotos)?`<div style="margin-top:6px">${fotoHtml(sv.fotos)}</div>`:''}</div>`:''}${r.editado?`<div class="hint">✏️ Editada por Admin el ${fmtFecha(String(r.editado.at).slice(0,10))}</div>`:''}`;
 }
@@ -1377,13 +1377,17 @@ function pintarReinsp(){
 function nuevaReinsp(eqId){if(!usuario()){toast('Inicia sesión en Hoy con el mecánico que la hará',false);return;}abrirForm(eqId,'reinspeccion');}
 
 /* ---------- evidencia pendiente: adjuntar foto después ---------- */
+/* v48 · agregar foto después: quien hizo la revisión (hasta GX_FOTO_DIAS días) o Admin (sin límite) */
+const GX_FOTO_DIAS=3;
+function gxPuedeFotos(r){if(isAdmin())return true;const u=usuario();return !!u&&u===r.mecanico&&diffDays(r.fecha,todayStr())<=GX_FOTO_DIAS;}
 function adjuntarRetro(revId,k,slot){
+  const r0=revisiones.find(x=>x.id===revId);if(r0&&!gxPuedeFotos(r0)){toast('Solo quien hizo la revisión (hasta '+GX_FOTO_DIAS+' días) o Admin',false);return;}
   pedirFoto(async file=>{
     const r=revisiones.find(x=>x.id===revId);if(!r||!r.items[k])return;
     try{
-      const d=await leerImagen(file,1000,.8),it=r.items[k];
-      const full=await rotular(d,`${r.equipoId} – ${it.n}`,`${fmtFecha(r.fecha)} • ${r.mecanico} • ${slot==='antes'?'Antes':'Después'}`);
-      it.f=it.f||{};it.f[slot]={status:'pendiente'};
+      const d=await leerImagen(file,1000,.8),it=r.items[k],quien=usuario()||'Admin';
+      const full=await rotular(d,`${r.equipoId} – ${it.n}`,`${fmtFecha(r.fecha)} • ${r.mecanico} • ${slot==='antes'?'Antes':'Después'} • agregada ${fmtFecha(todayStr())} por ${quien}`);
+      it.f=it.f||{};it.f[slot]={status:'pendiente'};it.fa=it.fa||{};it.fa[slot]={por:quien,at:new Date().toISOString()};
       await dbPut('fotos',{id:`${r.id}_i${k}_${slot}`,kind:'rev',insId:r.id,item:k,slot,full,thumb:await hacerThumb(full)});
       r.pending=true;r.savedAt=Date.now();await dbPut('revisiones',r);
       toast('📷 Foto agregada — subiendo…');renderReports();processFotos().then(()=>renderReports());
