@@ -449,7 +449,7 @@ table.gx-roll td,table.gx-roll th{cursor:pointer}
       <h4>Mtto Eléctrico / Automatización</h4><p>Subestaciones, CCM, VFD, motores e instrumentación</p>
     </button>
     <div class="p-pie">Cada área pide su usuario al entrar.</div>
-    <div class="p-pie" id="p-version" style="margin-top:14px;font-size:11px;opacity:.7">Versión v46 · 7-dic-26</div>
+    <div class="p-pie" id="p-version" style="margin-top:14px;font-size:11px;opacity:.7">Versión v47 · 7-dic-26</div>
   </div>
 </div>
 <script>
@@ -474,7 +474,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="app">
   <div id="header">
     <svg width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
-    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v46</span></h1>
+    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v47</span></h1>
     <div id="sync-dot" title="En línea"></div>
     <button id="theme-btn" onclick="toggleTheme()" title="Cambiar tema" style="background:none;border:none;cursor:pointer;color:#fff;font-size:18px;padding:4px 6px;line-height:1;">☀️</button>
     <span id="turno-badge">T1 · Día</span>
@@ -3357,106 +3357,83 @@ function deleteInspeccion(id){
 
 document.addEventListener('DOMContentLoaded',()=>{initTheme();init();});
 </script>
+<style>
+/* v46 · Reporte crítico (panel) */
+.gxc-card{padding:14px}.gxc-tit{font-size:16px;font-weight:800}.gxc-sub{font-size:12px;color:var(--sub);margin-bottom:6px}
+.gxc-lab{display:block;font-size:12px;font-weight:800;margin:12px 0 5px}.gxc-segs{display:flex;flex-wrap:wrap}.gxc-seg{flex:1;min-width:70px;padding:10px 6px;border:1px solid var(--border,#cbd5e1);background:var(--surface,#fff);color:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.gxc-seg.on{background:#13294B;color:#fff;border-color:#13294B}.gxc-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}.gxc-row input,.gxc-row select{flex:1;min-width:130px}
+.gxc-sel{width:100%}.gxc-hint{font-size:11px;color:var(--sub);margin-top:4px;width:100%}.gxc-chks{display:flex;flex-direction:column;gap:6px;font-size:13px}.gxc-chks label{display:flex;gap:8px;align-items:center}
+.gxc-per{margin-top:12px;font-size:12.5px;font-weight:700;background:rgba(201,151,0,.12);border-radius:6px;padding:6px 10px}
+#view-reports .tabs{overflow-x:auto}#view-reports .tabs div{white-space:nowrap;padding-left:10px;padding-right:10px}
+</style>
 <script>
 // =====================================================================
-// v40 (4-dic-26) · REPORTE CRÍTICO (pedido por JC)
-// Resumen de lo más crítico por Semana / Decena / Mes / Rango, filtrable por Área y/o Equipo.
-// Con un solo equipo cambia a "Seguimiento de equipo" (evolución del checklist).
-// v41: solo PDF (ventana lista para imprimir / guardar como PDF). Se quitaron Excel y Word.
-// Solo LEE inspecciones/equipos que ya tiene cargados la app; no escribe nada.
+// v46 (7-dic-26) · REPORTE CRÍTICO estándar para Diésel y Eléctrico (mismo formato que Mecánico)
+// Módulo gxc: código IDÉNTICO en diesel.html y electrico.html; lo único que cambia es el adaptador GXC (abajo).
+// Solo LEE lo que la app ya tiene cargado; no escribe nada. Salida: ventana lista para imprimir / Guardar PDF.
 // =====================================================================
-const RC_MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-const RC_MESL=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-function rcE(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
-function rcD(d){return d.getDate()+'-'+RC_MES[d.getMonth()]+'-'+String(d.getFullYear()).slice(2);}
-function rcDS(ds){const p=String(ds).split('-');return (+p[2])+'-'+RC_MES[(+p[1])-1]+'-'+p[0].slice(2);}
-function rcParse(ds){return new Date(ds+'T00:00:00');}
-function rcDays(a,b){return Math.round((b-a)/86400000);}
-let rcState=null;
-function rcInit(){
-  if(rcState)return;
-  const t=new Date(TODAY);t.setHours(0,0,0,0);
-  const mes=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');
-  rcState={modo:'mes',mes,semana:dateStr(t),decMes:mes,decena:t.getDate()<=10?1:(t.getDate()<=20?2:3),desde:dateStr(new Date(t.getFullYear(),t.getMonth(),1)),hasta:dateStr(t),area:'',equipo:'',critico:true,prog:true,hall:true,fotos:true};
-}
-function rcPeriodo(){
-  const s=rcState;let d1,d2,nombre,sub;
-  if(s.modo==='mes'){const [y,m]=s.mes.split('-').map(Number);d1=new Date(y,m-1,1);d2=new Date(y,m,0);nombre='Mensual · '+RC_MESL[m-1]+' '+y;}
-  else if(s.modo==='semana'){const b=rcParse(s.semana);d1=new Date(b);d1.setDate(b.getDate()-b.getDay());d2=new Date(d1);d2.setDate(d1.getDate()+6);nombre='Semanal';}
+const GXC_MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const GXC_MESL=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function gxcE(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function gxcP(ds){const p=String(ds).split('-').map(Number);return new Date(p[0],p[1]-1,p[2]);}
+function gxcS(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function gxcD(x){const d=typeof x==='string'?gxcP(x):x;return d.getDate()+'-'+GXC_MES[d.getMonth()]+'-'+String(d.getFullYear()).slice(2);}
+function gxcDias(a,b){return Math.round((gxcP(b)-gxcP(a))/86400000);}
+function gxcMas(ds,n){const d=gxcP(ds);d.setDate(d.getDate()+n);return gxcS(d);}
+function gxcItem(i){const f=i.f||{};return{n:i.n,e:String(i.e||'').toLowerCase(),c:i.c||'',fotos:['antes','despues'].filter(s=>f[s]&&f[s].url&&f[s].status!=='archivada').map(s=>({url:f[s].url,cual:s==='antes'?'Antes':'Después'}))};}
+function gxcEst(ds,e,r,npFn,hoy){const eq={id:e.id,nombre:e.nombre};
+  if(r){if(npFn&&npFn(r))return{ds,eq,st:'no se presentó'};const dl=gxcDias(ds,r.fecha);return dl>0?{ds,eq,st:'con atraso',dl,dr:r.fecha}:{ds,eq,st:'a tiempo'};}
+  return{ds,eq,st:ds>=hoy?'por realizar':'pendiente'};}
+let gxcSt=null;
+function gxcInit(){if(gxcSt)return;const t=new Date();t.setHours(0,0,0,0);const mes=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');
+  gxcSt={modo:'mes',mes,semana:gxcS(t),decMes:mes,decena:t.getDate()<=10?1:(t.getDate()<=20?2:3),desde:gxcS(new Date(t.getFullYear(),t.getMonth(),1)),hasta:gxcS(t),grupo:'',equipo:'',critico:true,prog:true,hall:true,fotos:true};}
+function gxcPeriodo(){const s=gxcSt;let d1,d2,nombre;
+  if(s.modo==='mes'){const [y,m]=s.mes.split('-').map(Number);d1=new Date(y,m-1,1);d2=new Date(y,m,0);nombre='Mensual · '+GXC_MESL[m-1]+' '+y;}
+  else if(s.modo==='semana'){const b=gxcP(s.semana);d1=new Date(b);d1.setDate(b.getDate()-b.getDay());d2=new Date(d1);d2.setDate(d1.getDate()+6);nombre='Semanal';}
   else if(s.modo==='decena'){const [y,m]=s.decMes.split('-').map(Number);const fin=new Date(y,m,0).getDate();
-    d1=new Date(y,m-1,s.decena===1?1:(s.decena===2?11:21));d2=new Date(y,m-1,s.decena===1?10:(s.decena===2?20:fin));nombre='Decenal · '+(s.decena===1?'1.ª':s.decena===2?'2.ª':'3.ª')+' decena de '+RC_MESL[m-1];}
-  else{d1=rcParse(s.desde);d2=rcParse(s.hasta);if(d2<d1){const x=d1;d1=d2;d2=x;}nombre='Periodo';}
-  d1.setHours(0,0,0,0);d2.setHours(0,0,0,0);
-  sub=rcD(d1)+' al '+rcD(d2);
-  return{d1,d2,nombre,sub};
-}
-function rcAreas(){return [...new Set(equipos.map(e=>e[4]))].sort();}
-function rcEquiposFiltro(){
-  return equipos.map((e,gi)=>({e,gi})).filter(x=>(!rcState.area||x.e[4]===rcState.area)&&(!rcState.equipo||x.e[0]===rcState.equipo));
-}
-function renderRepCritico(){
-  rcInit();const s=rcState;const el=document.getElementById('rep-tab-critico');
-  const eqs=equipos.filter(e=>!s.area||e[4]===s.area);
-  const seg=['semana','decena','mes','rango'].map(m=>`<button class="rc-seg${s.modo===m?' on':''}" onclick="rcSet('modo','${m}')">${{semana:'Semana',decena:'Decena',mes:'Mes',rango:'Rango'}[m]}</button>`).join('');
+    d1=new Date(y,m-1,s.decena===1?1:(s.decena===2?11:21));d2=new Date(y,m-1,s.decena===1?10:(s.decena===2?20:fin));nombre='Decenal · '+(s.decena===1?'1.ª':s.decena===2?'2.ª':'3.ª')+' decena de '+GXC_MESL[m-1];}
+  else{d1=gxcP(s.desde);d2=gxcP(s.hasta);if(d2<d1){const x=d1;d1=d2;d2=x;}nombre='Periodo';}
+  return{d1,d2,s1:gxcS(d1),s2:gxcS(d2),nombre,sub:gxcD(d1)+' al '+gxcD(d2)};}
+function gxcSel(){return GXC.equipos().filter(e=>(!gxcSt.grupo||e.grupo===gxcSt.grupo)&&(!gxcSt.equipo||e.id===gxcSt.equipo));}
+function gxcPanel(){
+  gxcInit();const s=gxcSt,gr=GXC.grupos(),eqs=GXC.equipos().filter(e=>!s.grupo||e.grupo===s.grupo);
+  const seg=['semana','decena','mes','rango'].map(m=>`<button class="gxc-seg${s.modo===m?' on':''}" onclick="gxcSet('modo','${m}')">${{semana:'Semana',decena:'Decena',mes:'Mes',rango:'Rango'}[m]}</button>`).join('');
   let per='';
-  if(s.modo==='mes')per=`<input type="month" value="${s.mes}" onchange="rcSet('mes',this.value)">`;
-  else if(s.modo==='semana')per=`<input type="date" value="${s.semana}" onchange="rcSet('semana',this.value)"><span class="rc-hint">semana de domingo a sábado que contiene ese día</span>`;
-  else if(s.modo==='decena')per=`<input type="month" value="${s.decMes}" onchange="rcSet('decMes',this.value)"><select onchange="rcSet('decena',+this.value)">${[1,2,3].map(n=>`<option value="${n}"${s.decena===n?' selected':''}>${n===1?'1.ª (1–10)':n===2?'2.ª (11–20)':'3.ª (21–fin)'}</option>`).join('')}</select>`;
-  else per=`<input type="date" value="${s.desde}" onchange="rcSet('desde',this.value)"><span>al</span><input type="date" value="${s.hasta}" onchange="rcSet('hasta',this.value)">`;
-  const p=rcPeriodo();
-  el.innerHTML=`<div class="card rc-card">
-    <div class="rc-tit">🔴 Reporte crítico</div>
-    <div class="rc-sub">Lo más crítico del periodo, listo para exportar.</div>
-    <label class="rc-lab">1 · Periodo</label><div class="rc-segs">${seg}</div><div class="rc-row">${per}</div>
-    <label class="rc-lab">2 · Área</label><select class="rc-sel" onchange="rcSet('area',this.value)"><option value="">Todas las áreas</option>${rcAreas().map(a=>`<option${a===s.area?' selected':''}>${rcE(a)}</option>`).join('')}</select>
-    <label class="rc-lab">3 · Equipo</label><select class="rc-sel" onchange="rcSet('equipo',this.value)"><option value="">Todos los equipos${s.area?' del área':''}</option>${eqs.map(e=>`<option value="${e[0]}"${e[0]===s.equipo?' selected':''}>${e[0]} · ${rcE(e[1])}</option>`).join('')}</select>
-    ${s.equipo?'<div class="rc-hint">Con un solo equipo el reporte es de <b>seguimiento</b>: evolución de cada ítem del checklist.</div>':''}
-    <label class="rc-lab">4 · Incluir</label>
-    <div class="rc-chks">${[['critico','Lo más crítico'],['prog','Cumplimiento del programa'],['hall','Hallazgos y observaciones'],['fotos','Fotos de evidencia']].map(([k,t])=>`<label><input type="checkbox"${s[k]?' checked':''} onchange="rcSet('${k}',this.checked)"> ${t}</label>`).join('')}</div>
-    <div class="rc-per">📅 ${rcE(p.nombre)} · ${p.sub}</div>
-    <label class="rc-lab">5 · Generar</label>
-    <div class="rc-btns"><button class="export-btn" onclick="rcExport('pdf')">📄 Ver / Guardar PDF</button></div>
-  </div>`;
-}
-function rcSet(k,v){rcState[k]=v;if(k==='area')rcState.equipo='';renderRepCritico();}
+  if(s.modo==='mes')per=`<input type="month" value="${s.mes}" onchange="gxcSet('mes',this.value)">`;
+  else if(s.modo==='semana')per=`<input type="date" value="${s.semana}" onchange="gxcSet('semana',this.value)"><span class="gxc-hint">semana de domingo a sábado que contiene ese día</span>`;
+  else if(s.modo==='decena')per=`<input type="month" value="${s.decMes}" onchange="gxcSet('decMes',this.value)"><select onchange="gxcSet('decena',+this.value)">${[1,2,3].map(n=>`<option value="${n}"${s.decena===n?' selected':''}>${n===1?'1.ª (1–10)':n===2?'2.ª (11–20)':'3.ª (21–fin)'}</option>`).join('')}</select>`;
+  else per=`<input type="date" value="${s.desde}" onchange="gxcSet('desde',this.value)"><span>al</span><input type="date" value="${s.hasta}" onchange="gxcSet('hasta',this.value)">`;
+  const p=gxcPeriodo();
+  return `<div class="card gxc-card" id="gxc-panel">
+    <div class="gxc-tit">🔴 Reporte crítico</div><div class="gxc-sub">Lo más crítico del periodo, listo para exportar.</div>
+    <label class="gxc-lab">1 · Periodo</label><div class="gxc-segs">${seg}</div><div class="gxc-row">${per}</div>
+    <label class="gxc-lab">2 · ${GXC.grupoLbl}</label><select class="gxc-sel" onchange="gxcSet('grupo',this.value)"><option value="">${GXC.grupoTodos}</option>${gr.map(g=>`<option value="${gxcE(g.k)}"${g.k===s.grupo?' selected':''}>${gxcE(g.lbl)}</option>`).join('')}</select>
+    <label class="gxc-lab">3 · ${GXC.eqLbl}</label><select class="gxc-sel" onchange="gxcSet('equipo',this.value)"><option value="">${GXC.eqTodos}</option>${eqs.map(e=>`<option value="${gxcE(e.id)}"${e.id===s.equipo?' selected':''}>${gxcE(e.id)} · ${gxcE(e.nombre)}</option>`).join('')}</select>
+    ${s.equipo?'<div class="gxc-hint">Con un solo equipo el reporte es de <b>seguimiento</b>: evolución de cada punto del checklist.</div>':''}
+    <label class="gxc-lab">4 · Incluir</label>
+    <div class="gxc-chks">${[['critico','Lo más crítico'],['prog','Cumplimiento del programa'],['hall','Hallazgos y observaciones'],['fotos','Fotos de evidencia']].map(([k,t])=>`<label><input type="checkbox"${s[k]?' checked':''} onchange="gxcSet('${k}',this.checked)"> ${t}</label>`).join('')}</div>
+    <div class="gxc-per">📅 ${gxcE(p.nombre)} · ${p.sub}</div>
+    <label class="gxc-lab">5 · Generar</label>
+    <button class="btn btn-primary" style="width:100%" onclick="gxcExport()">📄 Ver / Guardar PDF</button></div>`;}
+function gxcSet(k,v){gxcSt[k]=v;if(k==='grupo')gxcSt.equipo='';const el=document.getElementById('gxc-panel');if(el)el.outerHTML=gxcPanel();}
 // ---------- cálculo ----------
-function rcCalc(){
-  const p=rcPeriodo();const sel=rcEquiposFiltro();const ids=new Set(sel.map(x=>x.e[0]));
-  const hoy=new Date(TODAY);hoy.setHours(0,0,0,0);
-  const insAll=inspecciones.filter(i=>i.tipo!=='reinspeccion');
-  const prog=[];
-  for(let d=new Date(p.d1);d<=p.d2;d.setDate(d.getDate()+1)){
-    const dd=new Date(d);const ds=dateStr(dd);
-    sel.forEach(({e,gi})=>{if(!isScheduled(gi,dd))return;
-      let st='pendiente',dl=null,dr=null;
-      const hit=insAll.find(i=>i.equipoId===e[0]&&i.fecha===ds&&!insEsAtrasada(i));
-      if(hit)st='a tiempo';
-      else{const at=insAll.find(i=>i.equipoId===e[0]&&insFechaProg(i)===ds);
-        if(at){st='con atraso';dr=at.fecha;dl=rcDays(dd,rcParse(at.fecha));}
-        else{const ex=insAll.find(i=>i.equipoId===e[0]&&!insEsAtrasada(i)&&rcDays(dd,rcParse(i.fecha))>0&&rcDays(dd,rcParse(i.fecha))<=3);
-          if(ex){st='con atraso';dr=ex.fecha;dl=rcDays(dd,rcParse(ex.fecha));}
-          else if(dd>=hoy)st='por realizar';}}
-      prog.push({ds,eq:e,st,dl,dr});});
-  }
-  const ins=inspecciones.filter(i=>ids.has(i.equipoId)&&i.fecha>=dateStr(p.d1)&&i.fecha<=dateStr(p.d2)).sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:(a.savedAt||0)-(b.savedAt||0));
-  const malos=[],regs={},fotos=[];
-  ins.forEach(i=>(i.items||[]).forEach(it=>{
-    if(it.estado==='m')malos.push({i,it});
-    if(it.estado==='r')regs[it.nombre]=(regs[it.nombre]||0)+1;
-    if(it.fotoAntesUrl)fotos.push({i,it,url:it.fotoAntesUrl,cual:'Antes'});
-    if(it.fotoDespuesUrl)fotos.push({i,it,url:it.fotoDespuesUrl,cual:'Después'});
-  }));
-  const obs=ins.filter(i=>(i.observaciones||'').trim());
-  const kw=(i,arr)=>arr.some(k=>(i.observaciones||'').toLowerCase().includes(k));
-  const guarda=obs.filter(i=>kw(i,['guarda'])),lub=obs.filter(i=>kw(i,['engras','grasera','lubric'])),bandas=obs.filter(i=>kw(i,['banda'])),stock=obs.filter(i=>kw(i,['stock','fuera de operaci','fuera de servicio']));
-  const graves=obs.filter(i=>kw(i,['carcasa','corona','fractur','fisura','rotur','fuga']));
-  const incompl=ins.filter(i=>(i.items||[]).some(it=>!it.estado));
-  const diasSin=[];if(!rcState.area&&!rcState.equipo){for(let d=new Date(p.d1);d<=p.d2&&d<=hoy;d.setDate(d.getDate()+1)){const ds=dateStr(d);if(!inspecciones.some(i=>i.fecha===ds))diasSin.push(d.getDate());}}
-  const quien={};ins.forEach(i=>{const k=(i.mecanico||'—')+' · T'+(i.turno||'?');quien[k]=(quien[k]||0)+1;});
-  return{p,sel,prog,ins,malos,regs,fotos,obs,guarda,lub,bandas,stock,graves,incompl,diasSin,quien};
-}
-// ---------- HTML del reporte ----------
-const RC_CSS=`@page{size:letter landscape;margin:8mm}
+function gxcCalc(){
+  const p=gxcPeriodo(),sel=gxcSel(),ids=new Set(sel.map(e=>e.id)),hoy=gxcS(new Date());
+  const prog=GXC.prog(p.s1,p.s2,ids,hoy);
+  const ins=GXC.revs().filter(r=>ids.has(r.equipoId)&&r.fecha>=p.s1&&r.fecha<=p.s2).sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:(a.savedAt||0)-(b.savedAt||0));
+  const malos=[],regs={},regL=[],fotos=[];
+  ins.forEach(i=>{i.items.forEach(it=>{if(it.e==='m')malos.push({i,it});if(it.e==='r'){regs[it.n]=(regs[it.n]||0)+1;regL.push({i,it});}it.fotos.forEach(f=>fotos.push({i,it,url:f.url,cual:f.cual}));});
+    (i.fotosRev||[]).forEach(f=>fotos.push({i,it:{n:'Foto general de la revisión',e:''},url:f.url,cual:f.cual}));});
+  if(GXC.fotosExtra)GXC.fotosExtra(p.s1,p.s2,ids).forEach(f=>fotos.push(f)); // v47: p. ej. fotos de Servicios en Diésel
+  const np=ins.filter(i=>i.np),obs=ins.filter(i=>!i.np&&(i.obs||'').trim()),req=ins.filter(i=>(i.nec||'').trim());
+  const kw=(i,arr)=>arr.some(k=>(i.obs||'').toLowerCase().includes(k));
+  const graves=obs.filter(i=>kw(i,GXC.graves||[])),fuera=obs.filter(i=>kw(i,['fuera de servicio','fuera de operaci','no funciona','en stock']));
+  const quien={};ins.forEach(i=>{const k=(i.quien||'—')+' · T'+(i.turno||'?');quien[k]=(quien[k]||0)+1;});
+  const incompl=ins.filter(i=>!i.np&&i.items.some(it=>!it.e));
+  const diasSin=[];if(!gxcSt.grupo&&!gxcSt.equipo){const ini=GXC.inicio?GXC.inicio():null,todas=GXC.revs();for(let d=(ini&&ini>p.s1)?ini:p.s1;d<=p.s2&&d<hoy;d=gxcMas(d,1))if(!todas.some(i=>i.fecha===d))diasSin.push(+d.slice(8));}
+  return{p,sel,prog,ins,malos,regs,regL,fotos,np,obs,req,graves,fuera,quien,incompl,diasSin,extra:GXC.extra?GXC.extra(ins,p,ids):null};}
+// ---------- HTML del reporte (mismo diseño que Mecánico) ----------
+const GXC_CSS=`@page{size:letter landscape;margin:8mm}
 body{font-family:Segoe UI,Inter,Arial,sans-serif;color:#1f2937;font-size:12px;margin:0;background:#e5e7eb;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .bar{position:sticky;top:0;background:#13294B;color:#fff;padding:8px 16px;display:flex;gap:10px;align-items:center;z-index:5}.bar button{background:#C99700;color:#fff;border:0;border-radius:5px;padding:6px 14px;font-weight:700;cursor:pointer}
 .pg{background:#fff;max-width:1100px;margin:12px auto;padding:16px 22px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
@@ -3481,90 +3458,108 @@ td.c{text-align:center;font-weight:700}td.c.ok{background:#dcfce7;color:#166534}
 .st{font-weight:700}.st.r{color:#b45309}.st.m{color:#b91c1c}.st.b{color:#15803d}.st.n{color:#64748b}
 .foot{margin-top:8px;font-size:9.5px;color:#94a3b8;border-top:1px solid #e5e7eb;padding-top:3px}
 @media print{body{background:#fff}.bar{display:none}.pg{box-shadow:none;margin:0;max-width:none;padding:0}}`;
-function rcHead(r,pag){
-  const s=rcState;const eq=s.equipo?equipos.find(e=>e[0]===s.equipo):null;
-  const titulo=eq?('Seguimiento de equipo · '+eq[0]+' '+eq[1]):(s.area?('Por área · '+s.area):r.p.nombre);
-  return `<div class="filt">Filtro → <b>Área:</b> <em>${rcE(s.area||'Todas')}</em><b>Equipo:</b> <em>${rcE(eq?eq[0]+' · '+eq[1]:'Todos ('+r.sel.length+')')}</em><b>Periodo:</b> <em>${r.p.sub}</em></div>
-  <div class="hd"><div><h1>REPORTE CRÍTICO · GAMMAS MTTO MECÁNICO PLANTA</h1><div class="per">${rcE(titulo)} <span>${r.p.sub}</span></div></div><div class="logo">MRT · Cieneguita<br><small>${pag}</small></div></div>`;
-}
-function rcLabEst(e){return {b:['BIEN','ok'],r:['REG.','warn'],m:['MAL','bad']}[e]||['—','n'];}
-function rcHTML(){
-  const r=rcCalc(),s=rcState;
-  const n=r.prog.filter(x=>x.st!=='por realizar').length;
-  const at=r.prog.filter(x=>x.st==='a tiempo').length,ca=r.prog.filter(x=>x.st==='con atraso').length,pe=r.prog.filter(x=>x.st==='pendiente');
-  const pct=x=>n?Math.round(100*x/n)+'%':'–';
-  const sem=!n?'n':(at/n>=.9?'ok':((at+ca)/n>=.8?'warn':'bad'));
+function gxcHead(r,pag){const s=gxcSt,eq=s.equipo?GXC.equipos().find(e=>e.id===s.equipo):null,g=GXC.grupos().find(x=>x.k===s.grupo);
+  const titulo=eq?('Seguimiento de equipo · '+eq.id+' '+eq.nombre):(g?('Por '+GXC.grupoLbl.toLowerCase()+' · '+g.lbl):r.p.nombre);
+  return `<div class="filt">Filtro → <b>${GXC.grupoLbl}:</b> <em>${gxcE(g?g.lbl:'Todas')}</em><b>Equipo:</b> <em>${gxcE(eq?eq.id+' · '+eq.nombre:'Todos ('+r.sel.length+')')}</em><b>Periodo:</b> <em>${r.p.sub}</em></div>
+  <div class="hd"><div><h1>REPORTE CRÍTICO · GAMMAS ${GXC.area}</h1><div class="per">${gxcE(titulo)} <span>${r.p.sub}</span></div></div><div class="logo">MRT · Cieneguita<br><small>${pag}</small></div></div>`;}
+function gxcLab(e){return {b:['BIEN','ok'],r:['REG.','warn'],m:['MAL','bad']}[e]||['—','n'];}
+function gxcHTML(){
+  const r=gxcCalc(),s=gxcSt,X=r.extra||{};
+  const n=r.prog.filter(x=>x.st!=='por realizar').length,at=r.prog.filter(x=>x.st==='a tiempo').length,ca=r.prog.filter(x=>x.st==='con atraso').length;
+  const pe=r.prog.filter(x=>x.st==='pendiente'),npP=r.prog.filter(x=>x.st==='no se presentó');
+  const pct=x=>n?Math.round(100*x/n)+'%':'–',sem=!n?'n':(at/n>=.9?'ok':((at+ca)/n>=.8?'warn':'bad'));
   const eqMal=new Set(r.malos.map(m=>m.i.equipoId));
-  let H=`<div class="pg">${rcHead(r,'Resumen')}<div class="kpis">
+  const k5=X.kpi?`<div class="k ${X.kpi[3]||'n'}"><b>${X.kpi[0]}</b><i>${X.kpi[1]}</i><small>${X.kpi[2]}</small></div>`
+    :`<div class="k ${r.np.length?'warn':'ok'}"><b>${r.np.length}</b><i>No se presentaron</i><small>sin unidad para revisar</small></div>`;
+  let H=`<div class="pg">${gxcHead(r,'Resumen')}<div class="kpis">
    <div class="k ${sem}"><b>${pct(at)}</b><i>Cumplimiento a tiempo</i><small>${at} de ${n} programadas</small></div>
-   <div class="k ${n&&(at+ca)===n?'ok':'warn'}"><b>${pct(at+ca)}</b><i>Realizadas (a tiempo + atraso)</i><small>${ca} con atraso</small></div>
+   <div class="k ${n&&(at+ca)===n?'ok':'warn'}"><b>${pct(at+ca)}</b><i>Realizadas (a tiempo + atraso)</i><small>${ca} con atraso${npP.length?' · '+npP.length+' no se presentó':''}</small></div>
    <div class="k ${pe.length?'bad':'ok'}"><b>${pe.length}</b><i>Programadas sin realizar</i><small>pendientes al corte</small></div>
-   <div class="k ${r.malos.length?'bad':'ok'}"><b>${r.malos.length}</b><i>Ítems en MAL estado</i><small>${eqMal.size} equipos</small></div>
-   <div class="k ${r.guarda.length?'warn':'ok'}"><b>${r.guarda.length}</b><i>Equipos sin guarda</i><small>riesgo de seguridad</small></div>
-   <div class="k n"><b>${r.ins.length}</b><i>Inspecciones</i><small>${r.fotos.length} fotos de evidencia</small></div></div>`;
-  if(s.critico){
-    const c=[];
-    r.malos.forEach(({i,it})=>c.push(['bad',`<b>${rcE(i.equipoNombre)}</b> (${i.equipoId}) – ${rcE(it.nombre)} <span class="dt">${rcDS(i.fecha)}</span>`]));
-    r.graves.filter(i=>!(i.items||[]).some(it=>it.estado==='m')||/carcasa|corona/i.test(i.observaciones)).forEach(i=>c.push(['bad',`<b>${rcE(i.equipoNombre)}</b> – ${rcE(i.observaciones)} <span class="dt">${rcDS(i.fecha)}</span>`]));
-    if(pe.length<=5)pe.forEach(x=>c.push(['bad',`<b>${rcE(x.eq[1])}</b> (${x.eq[0]}) – programada el ${rcDS(x.ds)}, <b>no se realizó</b>`]));
-    else c.push(['bad',`<b>${pe.length} programadas sin realizar</b>: ${pe.map(x=>x.eq[0]+' ('+rcDS(x.ds).replace(/-\d\d$/,'')+')').join(', ')}`]);
+   <div class="k ${r.malos.length?'bad':'ok'}"><b>${r.malos.length}</b><i>Puntos en MAL estado</i><small>${eqMal.size} equipos</small></div>
+   ${k5}
+   <div class="k n"><b>${r.ins.length}</b><i>Revisiones</i><small>${r.fotos.length} fotos de evidencia</small></div></div>`;
+  if(s.critico){const c=[];
+    r.malos.forEach(({i,it})=>c.push(['bad',`<b>${gxcE(i.equipoNombre)}</b> (${gxcE(i.equipoId)}) – ${gxcE(it.n)}${it.c?': '+gxcE(it.c):''} <span class="dt">${gxcD(i.fecha)}</span>`]));
+    r.graves.forEach(i=>c.push(['bad',`<b>${gxcE(i.equipoNombre)}</b> – ${gxcE(i.obs)} <span class="dt">${gxcD(i.fecha)}</span>`]));
+    (X.crit||[]).forEach(x=>c.push(x));
+    if(pe.length<=5)pe.forEach(x=>c.push(['bad',`<b>${gxcE(x.eq.nombre)}</b> (${gxcE(x.eq.id)}) – programada el ${gxcD(x.ds)}, <b>no se realizó</b>`]));
+    else c.push(['bad',`<b>${pe.length} programadas sin realizar</b>: ${pe.map(x=>gxcE(x.eq.id)+' ('+gxcD(x.ds).replace(/-\d\d$/,'')+')').join(', ')}`]);
     if(r.diasSin.length>=3)c.push(['warn',`<b>${r.diasSin.length} días sin ningún registro</b>: ${r.diasSin.join(', ')}`]);
-    if(r.guarda.length)c.push(['warn',`<b>Falta guarda</b> en ${r.guarda.length} equipos: ${[...new Set(r.guarda.map(i=>i.equipoId))].join(', ')}`]);
-    if(r.lub.length)c.push(['warn',`<b>Lubricación pendiente</b>: ${[...new Set(r.lub.map(i=>i.equipoId))].join(', ')}`]);
-    if(r.bandas.length)c.push(['warn',`<b>Bandas de transmisión flojas</b>: ${[...new Set(r.bandas.map(i=>i.equipoId))].join(', ')}`]);
-    if(r.incompl.length)c.push(['warn',`<b>Checklist incompleto</b>: ${r.incompl.map(i=>i.equipoId+' ('+(i.items||[]).filter(it=>!it.estado).length+')').join(', ')}`]);
-    const q=Object.entries(r.quien);if(q.length)c.push(['info','Registró: '+q.map(([k,v])=>`<b>${rcE(k)}</b> (${v})`).join(', ')]);
+    if(r.incompl.length)c.push(['warn',`<b>Checklist incompleto</b>: ${r.incompl.map(i=>gxcE(i.equipoId)+' ('+i.items.filter(it=>!it.e).length+')').join(', ')}`]);
+    if(r.np.length)c.push(['warn',`<b>No se presentaron a revisión</b>: ${r.np.map(i=>gxcE(i.equipoId)+' ('+gxcD(i.fecha).replace(/-\d\d$/,'')+(i.obs?' · '+gxcE(i.obs):'')+')').join(', ')}`]);
+    if(r.fuera.length)c.push(['warn',`<b>Fuera de servicio / operación</b>: ${[...new Set(r.fuera.map(i=>gxcE(i.equipoId)))].join(', ')}`]);
+    if(r.req.length)c.push(['info',`<b>${r.req.length} con requisición</b>: ${[...new Set(r.req.map(i=>gxcE(i.equipoId)))].join(', ')}`]);
+    const q=Object.entries(r.quien);if(q.length)c.push(['info','Registró: '+q.map(([k,v])=>`<b>${gxcE(k)}</b> (${v})`).join(', ')]);
     if(!c.length)c.push(['ok','Sin hallazgos críticos en el periodo.']);
-    H+=`<h2>🔴 Lo más crítico</h2><ul class="crit">${c.map(([k,t])=>`<li class="${k}">${t}</li>`).join('')}</ul>`;
-  }
+    H+=`<h2>🔴 Lo más crítico</h2><ul class="crit">${c.map(([k,t])=>`<li class="${k}">${t}</li>`).join('')}</ul>`;}
   // ---- seguimiento de un equipo
-  if(s.equipo&&r.ins.length){
-    const eq=equipos.find(e=>e[0]===s.equipo);const its=(typeof getCatalogItems==='function')?(getCatalogItems(eq[0])||[]):[];
-    const cols=r.ins;const nombres=its.length?its:[...new Set(cols.flatMap(i=>(i.items||[]).map(it=>it.nombre)))];
-    let m=`<table><tr><th>Ítem del checklist</th>${cols.map(i=>`<th>${rcDS(i.fecha)}</th>`).join('')}<th>Tendencia</th></tr>`;
-    nombres.forEach(nm=>{const est=cols.map(i=>((i.items||[]).find(it=>it.nombre===nm)||{}).estado||'');
-      const a=est.find(x=>x)||'',b=[...est].reverse().find(x=>x)||'';const rk={m:0,r:1,b:2};
-      let t='=';if(a&&b&&rk[b]>rk[a])t='↑ mejoró';else if(a&&b&&rk[b]<rk[a])t='↓ empeoró';if(b==='m'&&a==='m'&&est.filter(x=>x).length>1)t='⚠ sigue MAL';
-      m+=`<tr><td>${rcE(nm)}</td>${est.map(x=>{const l=rcLabEst(x);return `<td class="c ${l[1]}">${l[0]}</td>`;}).join('')}<td class="${/MAL|empeor/.test(t)?'bad':(/mejor/.test(t)?'ok':'')}">${t}</td></tr>`;});
-    m+='</table>';
-    let prox='';const gi=equipos.indexOf(eq);const hoy=new Date(TODAY);hoy.setHours(0,0,0,0);for(let k=0;k<120;k++){const d=new Date(hoy);d.setDate(hoy.getDate()+k);if(isScheduled(gi,d)){prox=rcD(d);break;}}
-    H+=`<div class="cols"><div><h2>Evolución del checklist</h2>${m}</div><div><h2>Bitácora de observaciones</h2><table><tr><th>Fecha</th><th>Tipo</th><th>Observación</th></tr>${cols.map(i=>`<tr><td>${rcDS(i.fecha)}</td><td>${insEsAtrasada(i)?'Atrasada (tocaba '+rcDS(insFechaProg(i))+')':rcE(i.tipo)}</td><td>${rcE(i.observaciones||'—')}</td></tr>`).join('')}</table>${prox?`<h2>Próxima programada</h2><div style="font-size:16px;font-weight:800;color:#13294B">${prox}</div>`:''}</div></div>`;
-  }
+  if(s.equipo){const cols=r.ins.filter(i=>!i.np&&i.items.length);
+    if(cols.length){const base=GXC.itemsDe?GXC.itemsDe(s.equipo):null,nombres=base&&base.length?base:[...new Set(cols.flatMap(i=>i.items.map(it=>it.n)))],rk={m:0,r:1,b:2};
+      let m=`<table><tr><th>Punto del checklist</th>${cols.map(i=>`<th>${gxcD(i.fecha)}</th>`).join('')}<th>Tendencia</th></tr>`;
+      nombres.forEach(nm=>{const est=cols.map(i=>(i.items.find(it=>it.n===nm)||{}).e||'');const a=est.find(x=>x)||'',b=[...est].reverse().find(x=>x)||'';
+        let t='=';if(a&&b&&rk[b]>rk[a])t='↑ mejoró';else if(a&&b&&rk[b]<rk[a])t='↓ empeoró';if(b==='m'&&a==='m'&&est.filter(x=>x).length>1)t='⚠ sigue MAL';
+        m+=`<tr><td>${gxcE(nm)}</td>${est.map(x=>{const l=gxcLab(x);return `<td class="c ${l[1]}">${l[0]}</td>`;}).join('')}<td class="${/MAL|empeor/.test(t)?'bad':(/mejor/.test(t)?'ok':'')}">${t}</td></tr>`;});
+      H+=`<h2>Evolución del checklist</h2>${m}</table>`;}
+    const prox=GXC.proximo(s.equipo);
+    H+=`<h2>Bitácora del equipo</h2><table><tr><th>Fecha</th><th>Tipo</th><th>Quién</th>${GXC.medLbl?`<th>${GXC.medLbl}</th>`:''}<th>Observación</th></tr>${r.ins.map(i=>`<tr><td>${gxcD(i.fecha)}</td><td>${gxcE(i.tipo)}</td><td>${gxcE(i.quien)} · T${i.turno||'?'}</td>${GXC.medLbl?`<td>${gxcE(i.med||'—')}</td>`:''}<td>${gxcE(i.obs||'—')}${i.nec?' · <b>Requisitar:</b> '+gxcE(i.nec):''}</td></tr>`).join('')||'<tr><td colspan=5>Sin revisiones en el periodo</td></tr>'}</table>
+      ${prox?`<h2>Próxima programada</h2><div style="font-size:16px;font-weight:800;color:#13294B">${gxcD(prox)}</div>`:''}`;}
   // ---- programa y hallazgos
-  if(s.prog||s.hall){
-    H+=`<div class="cols">`;
-    if(s.prog){H+=`<div><h2>Cumplimiento del programa</h2><table><tr><th>Fecha prog.</th><th>Equipo</th><th>Estado</th></tr>${r.prog.map(x=>{const cl={'a tiempo':'ok','con atraso':'warn','pendiente':'bad','por realizar':'fut'}[x.st];return `<tr><td>${rcDS(x.ds)}</td><td>${x.eq[0]} · ${rcE(x.eq[1])}</td><td class="${cl}">${x.st==='con atraso'?'atraso '+x.dl+' d ('+rcDS(x.dr)+')':x.st}</td></tr>`;}).join('')||'<tr><td colspan=3>Sin programadas en el periodo</td></tr>'}</table></div>`;}
+  if(s.prog||(s.hall&&!s.equipo)){H+=`<div class="cols">`;
+    if(s.prog)H+=`<div><h2>Cumplimiento del programa</h2><table><tr><th>Fecha prog.</th><th>Equipo</th><th>Estado</th></tr>${r.prog.map(x=>{const cl={'a tiempo':'ok','con atraso':'warn','pendiente':'bad','no se presentó':'warn','por realizar':'fut'}[x.st];return `<tr><td>${gxcD(x.ds)}</td><td>${gxcE(x.eq.id)} · ${gxcE(x.eq.nombre)}</td><td class="${cl}">${x.st==='con atraso'?'atraso '+x.dl+' d ('+gxcD(x.dr)+')':x.st}</td></tr>`;}).join('')||'<tr><td colspan=3>Sin programadas en el periodo</td></tr>'}</table></div>`;
     if(s.hall&&!s.equipo){
-      const rank=r.ins.map(i=>({i,mal:(i.items||[]).filter(t=>t.estado==='m').length,reg:(i.items||[]).filter(t=>t.estado==='r').length})).filter(x=>x.mal||x.reg>=2).sort((a,b)=>(b.mal*3+b.reg)-(a.mal*3+a.reg)).slice(0,8);
+      const rank=r.ins.map(i=>({i,mal:i.items.filter(t=>t.e==='m').length,reg:i.items.filter(t=>t.e==='r').length})).filter(x=>x.mal||x.reg>=2).sort((a,b)=>(b.mal*3+b.reg)-(a.mal*3+a.reg)).slice(0,8);
       const regs=Object.entries(r.regs).sort((a,b)=>b[1]-a[1]).slice(0,6);
-      H+=`<div><h2>Equipos con más hallazgos</h2><table><tr><th>Equipo</th><th>Fecha</th><th>Mal</th><th>Reg.</th></tr>${rank.map(x=>`<tr><td>${x.i.equipoId} · ${rcE(x.i.equipoNombre)}</td><td>${rcDS(x.i.fecha)}</td><td class="${x.mal?'bad':''}">${x.mal||'–'}</td><td>${x.reg}</td></tr>`).join('')||'<tr><td colspan=4>Sin hallazgos</td></tr>'}</table>
-      <h2>Ítems REGULAR más repetidos</h2><table><tr><th>Ítem</th><th>Veces</th></tr>${regs.map(([a,b])=>`<tr><td>${rcE(a)}</td><td>${b}</td></tr>`).join('')||'<tr><td colspan=2>—</td></tr>'}</table>
-      ${r.stock.length?`<h2>Fuera de operación / en stock</h2><div>${[...new Set(r.stock.map(i=>i.equipoId))].join(', ')}</div>`:''}</div>`;}
+      H+=`<div><h2>Equipos con más hallazgos</h2><table><tr><th>Equipo</th><th>Fecha</th><th>Mal</th><th>Reg.</th></tr>${rank.map(x=>`<tr><td>${gxcE(x.i.equipoId)} · ${gxcE(x.i.equipoNombre)}</td><td>${gxcD(x.i.fecha)}</td><td class="${x.mal?'bad':''}">${x.mal||'–'}</td><td>${x.reg}</td></tr>`).join('')||'<tr><td colspan=4>Sin hallazgos</td></tr>'}</table>
+      <h2>Puntos REGULAR más repetidos</h2><table><tr><th>Punto</th><th>Veces</th></tr>${regs.map(([a,b])=>`<tr><td>${gxcE(a)}</td><td>${b}</td></tr>`).join('')||'<tr><td colspan=2>—</td></tr>'}</table></div>`;}
     H+=`</div>`;
-    if(s.hall&&!s.equipo&&r.obs.length)H+=`<h2>Observaciones de campo</h2><table><tr><th>Fecha</th><th>Equipo</th><th>Observación</th></tr>${r.obs.map(i=>`<tr><td>${rcDS(i.fecha)}</td><td>${i.equipoId} · ${rcE(i.equipoNombre)}</td><td>${rcE(i.observaciones)}</td></tr>`).join('')}</table>`;
-  }
-  H+=`<div class="foot">Fuente: Flash Gammas Mtto · generado el ${rcD(new Date())} · solo lectura</div></div>`;
-  if(s.fotos&&r.fotos.length){
-    for(let k=0;k<r.fotos.length;k+=10){
-      H+=`<div class="pg brk">${rcHead(r,'Evidencia fotográfica '+(k/10+1))}<div class="grid">${r.fotos.slice(k,k+10).map(f=>{const l={r:'REGULAR',m:'MAL',b:'BIEN'}[f.it.estado]||'sin marcar';return `<div class="ph"><img src="${rcE(f.url)}"><div class="cap"><b>${f.i.equipoId}</b> · ${rcE(f.i.equipoNombre)}<br>${rcE(f.it.nombre)} · <span class="st ${f.it.estado||'n'}">${l}</span> · ${f.cual} · ${rcDS(f.i.fecha)}</div></div>`;}).join('')}</div></div>`;
-    }
-  }
-  return{html:H,r};
-}
-function rcNombreArchivo(ext){const s=rcState,p=rcPeriodo();return ('Reporte_critico_Gammas_'+(s.equipo||s.area||'todas')+'_'+dateStr(p.d1)+'_al_'+dateStr(p.d2)).replace(/[^\w\-]+/g,'_')+'.'+ext;}
-function rcDescargar(contenido,tipo,nombre){const b=new Blob([contenido],{type:tipo});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nombre;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000);}
-function rcExport(fmt){
-  if(!inspecciones||!inspecciones.length){toast('Sin inspecciones cargadas todavía',false);return;}
-  const {html}=rcHTML();
-  const doc=`<!doctype html><html><head><meta charset="utf-8"><title>${rcE(rcNombreArchivo('pdf').replace('.pdf',''))}</title><style>${RC_CSS}</style></head><body>`;
-  if(fmt==='pdf'){
-    const w=window.open('','_blank');
-    if(!w){toast('Permite ventanas emergentes para ver el reporte',false);return;}
-    w.document.open();w.document.write(doc+`<div class="bar"><b>📊 Reporte crítico</b><span style="flex:1"></span><button onclick="window.print()">🖨 Imprimir / Guardar PDF</button></div>`+html+'</body></html>');w.document.close();
-    if(typeof registrarAcceso==='function')try{registrarAcceso('reporte_critico');}catch(e){}
-  }
-}
-
+    if(s.hall&&!s.equipo){
+      // v47 · todas las revisiones del periodo (también las Extra, que no entran al programa)
+      H+=`<h2>Revisiones del periodo (${r.ins.length})</h2><table><tr><th>Fecha</th><th>Equipo</th><th>Tipo</th><th>Quién</th>${GXC.medLbl?`<th>${GXC.medLbl}</th>`:''}<th>Hallazgos</th></tr>${r.ins.map(i=>{const m=i.items.filter(t=>t.e==='m').length,g=i.items.filter(t=>t.e==='r').length;return `<tr><td>${gxcD(i.fecha)}</td><td>${gxcE(i.equipoId)} · ${gxcE(i.equipoNombre)}</td><td>${gxcE(i.tipo)}</td><td>${gxcE(i.quien)} · T${i.turno||'?'}</td>${GXC.medLbl?`<td>${gxcE(i.med||'—')}</td>`:''}<td class="${m?'bad':(g?'warn':'ok')}">${i.np?'no se presentó':(m||g?(m?m+' mal':'')+(m&&g?' · ':'')+(g?g+' regular':''):'sin hallazgos')}</td></tr>`;}).join('')||'<tr><td colspan=6>Sin revisiones en el periodo</td></tr>'}</table>`;
+      if(r.regL.length)H+=`<h2>Puntos en REGULAR · vigilar (${r.regL.length})</h2><table><tr><th>Fecha</th><th>Equipo</th><th>Punto</th><th>Comentario</th></tr>${r.regL.map(({i,it})=>`<tr><td>${gxcD(i.fecha)}</td><td>${gxcE(i.equipoId)} · ${gxcE(i.equipoNombre)}</td><td class="warn">${gxcE(it.n)}</td><td>${gxcE(it.c||'—')}</td></tr>`).join('')}</table>`;
+      if(X.tabla&&X.tabla.rows.length)H+=`<h2>${X.tabla.tit}</h2><table><tr>${X.tabla.cols.map(c=>`<th>${c}</th>`).join('')}</tr>${X.tabla.rows.map(rw=>`<tr>${rw.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+      if(r.obs.length)H+=`<h2>Observaciones de campo</h2><table><tr><th>Fecha</th><th>Equipo</th><th>Observación</th></tr>${r.obs.map(i=>`<tr><td>${gxcD(i.fecha)}</td><td>${gxcE(i.equipoId)} · ${gxcE(i.equipoNombre)}</td><td>${gxcE(i.obs)}</td></tr>`).join('')}</table>`;
+      if(r.req.length)H+=`<h2>Requisiciones</h2><table><tr><th>Fecha</th><th>Equipo</th><th>Requisitar</th></tr>${r.req.map(i=>`<tr><td>${gxcD(i.fecha)}</td><td>${gxcE(i.equipoId)} · ${gxcE(i.equipoNombre)}</td><td>${gxcE(i.nec)}</td></tr>`).join('')}</table>`;}}
+  H+=`<div class="foot">Fuente: Gammas ${GXC.area} · generado el ${gxcD(new Date())} · solo lectura</div></div>`;
+  if(s.fotos&&r.fotos.length)for(let k=0;k<r.fotos.length;k+=10)
+    H+=`<div class="pg brk">${gxcHead(r,'Evidencia fotográfica '+(k/10+1))}<div class="grid">${r.fotos.slice(k,k+10).map(f=>{const l={r:'REGULAR',m:'MAL',b:'BIEN'}[f.it.e]||'—';return `<div class="ph"><img src="${gxcE(f.url)}"><div class="cap"><b>${gxcE(f.i.equipoId)}</b> · ${gxcE(f.i.equipoNombre)}<br>${gxcE(f.it.n)} · <span class="st ${f.it.e||'n'}">${l}</span> · ${f.cual} · ${gxcD(f.i.fecha)}</div></div>`;}).join('')}</div></div>`;
+  return{html:H,r};}
+function gxcExport(){
+  if(!GXC.revs().length){toast('Sin revisiones cargadas todavía',false);return;}
+  const p=gxcPeriodo(),s=gxcSt,nom=('Reporte_critico_'+GXC.archivo+'_'+(s.equipo||s.grupo||'todos')+'_'+p.s1+'_al_'+p.s2).replace(/[^\w\-]+/g,'_');
+  const w=window.open('','_blank');if(!w){toast('Permite ventanas emergentes para ver el reporte',false);return;}
+  const {html}=gxcHTML();
+  w.document.open();w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${gxcE(nom)}</title><style>${GXC_CSS}</style></head><body><div class="bar"><b>📊 Reporte crítico · ${GXC.area}</b><span style="flex:1"></span><button onclick="window.print()">🖨 Imprimir / Guardar PDF</button></div>`+html+'</body></html>');w.document.close();
+  if(GXC.alExportar)try{GXC.alExportar();}catch(e){}}
+// ---------- adaptador MECÁNICO (v47: Mecánico usa el mismo módulo gxc que Diésel y Eléctrico) ----------
+const GXC={area:'MTTO MECÁNICO PLANTA',archivo:'Gammas',grupoLbl:'Área',grupoTodos:'Todas las áreas',eqLbl:'Equipo',eqTodos:'Todos los equipos',medLbl:'',
+  grupos:()=>[...new Set(equipos.map(e=>e[4]))].sort().map(a=>({k:a,lbl:a})),
+  equipos:()=>equipos.map(e=>({id:e[0],nombre:e[1],grupo:e[4]})),
+  revs:()=>(inspecciones||[]).map(i=>{const t=String(i.tipo||'');return{id:i.id,fecha:i.fecha,equipoId:i.equipoId,equipoNombre:i.equipoNombre,grupo:(equipos.find(e=>e[0]===i.equipoId)||[])[4],quien:i.mecanico,turno:i.turno,
+    tipo:insEsAtrasada(i)?'Atrasada'+(insFechaProg(i)?' (tocaba '+gxcD(insFechaProg(i))+')':''):t==='reinspeccion'?'Reinspección':t==='extra'?'Extra':'En fecha',np:false,
+    items:(i.items||[]).map(it=>({n:it.nombre,e:it.estado||'',c:it.comentario||'',fotos:[['fotoAntesUrl','Antes'],['fotoDespuesUrl','Después']].filter(([k])=>it[k]).map(([k,c])=>({url:it[k],cual:c}))})),
+    obs:i.observaciones||'',nec:'',med:'',savedAt:i.savedAt};}),
+  prog:(s1,s2,ids,hoy)=>{const insAll=(inspecciones||[]).filter(i=>i.tipo!=='reinspeccion'),o=[];
+    for(let ds=s1;ds<=s2;ds=gxcMas(ds,1)){const dd=gxcP(ds);
+      equipos.forEach((e,gi)=>{if(!ids.has(e[0])||!isScheduled(gi,dd))return;let st='pendiente',dl=null,dr=null;
+        const hit=insAll.find(i=>i.equipoId===e[0]&&i.fecha===ds&&!insEsAtrasada(i));
+        if(hit)st='a tiempo';
+        else{const at=insAll.find(i=>i.equipoId===e[0]&&insFechaProg(i)===ds);
+          if(at){st='con atraso';dr=at.fecha;dl=gxcDias(ds,at.fecha);}
+          else{const ex=insAll.find(i=>i.equipoId===e[0]&&!insEsAtrasada(i)&&gxcDias(ds,i.fecha)>0&&gxcDias(ds,i.fecha)<=3);
+            if(ex){st='con atraso';dr=ex.fecha;dl=gxcDias(ds,ex.fecha);}else if(ds>=hoy)st='por realizar';}}
+        o.push({ds,eq:{id:e[0],nombre:e[1]},st,dl,dr});});}
+    return o;},
+  proximo:id=>{const gi=equipos.findIndex(e=>e[0]===id);if(gi<0)return null;const h=gxcS(new Date());for(let k=0;k<120;k++){const d=gxcMas(h,k);if(isScheduled(gi,gxcP(d)))return d;}return null;},
+  itemsDe:id=>(typeof getCatalogItems==='function'?(getCatalogItems(id)||[]):[]),
+  inicio:()=>null,
+  graves:['carcasa','corona','fractur','fisura','rotur','fuga'],
+  extra:ins=>{const o=ins.filter(i=>(i.obs||'').trim()),kw=(i,a)=>a.some(k=>i.obs.toLowerCase().includes(k)),lst=l=>[...new Set(l.map(i=>gxcE(i.equipoId)))].join(', ');
+    const g=o.filter(i=>kw(i,['guarda'])),l=o.filter(i=>kw(i,['engras','grasera','lubric'])),b=o.filter(i=>kw(i,['banda'])),ng=new Set(g.map(i=>i.equipoId)).size,c=[];
+    if(g.length)c.push(['warn',`<b>Falta guarda</b> en ${ng} equipos: ${lst(g)}`]);if(l.length)c.push(['warn',`<b>Lubricación pendiente</b>: ${lst(l)}`]);if(b.length)c.push(['warn',`<b>Bandas de transmisión flojas</b>: ${lst(b)}`]);
+    return{kpi:[ng,'Equipos sin guarda','riesgo de seguridad',ng?'warn':'ok'],crit:c};},
+  alExportar:()=>{if(typeof registrarAcceso==='function')registrarAcceso('reporte_critico');}};
+function renderRepCritico(){const el=document.getElementById('rep-tab-critico');if(el)el.innerHTML=gxcPanel();}
 </script>
+
 </body>
 </html>

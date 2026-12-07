@@ -1,5 +1,5 @@
 // Gamas MRT – Service Worker
-const CACHE = 'gamas-mrt-v46';
+const CACHE = 'gamas-mrt-v47';
 const ASSETS = ['./', './index.html', './diesel.html', './electrico.html', './portada_mecanico.jpg', './portada_diesel.jpg', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 self.addEventListener('install', e => {

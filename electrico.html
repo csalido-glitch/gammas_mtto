@@ -241,7 +241,7 @@ table.gx-roll td,table.gx-roll th{cursor:pointer}
 <div id="app">
   <div id="header">
     <a href="./" onclick="try{sessionStorage.removeItem('mtto-area')}catch(e){}" title="Volver a la portada">‹</a>
-    <h1>Mtto Eléctrico / Autom. – MRT <small>e2</small></h1>
+    <h1>Mtto Eléctrico / Autom. – MRT <small>e3</small></h1>
     <div class="tz"><button id="tz-menos" onclick="tzCambia(-1)"><small>A</small>−</button><button id="tz-mas" onclick="tzCambia(1)">A+</button></div>
     <span class="turno" id="turno-badge">T1</span>
     <div id="sync-dot" title="Sin conexión"></div>
@@ -724,14 +724,17 @@ function gxcCalc(){
   const p=gxcPeriodo(),sel=gxcSel(),ids=new Set(sel.map(e=>e.id)),hoy=gxcS(new Date());
   const prog=GXC.prog(p.s1,p.s2,ids,hoy);
   const ins=GXC.revs().filter(r=>ids.has(r.equipoId)&&r.fecha>=p.s1&&r.fecha<=p.s2).sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:(a.savedAt||0)-(b.savedAt||0));
-  const malos=[],regs={},fotos=[];
-  ins.forEach(i=>{i.items.forEach(it=>{if(it.e==='m')malos.push({i,it});if(it.e==='r')regs[it.n]=(regs[it.n]||0)+1;it.fotos.forEach(f=>fotos.push({i,it,url:f.url,cual:f.cual}));});
+  const malos=[],regs={},regL=[],fotos=[];
+  ins.forEach(i=>{i.items.forEach(it=>{if(it.e==='m')malos.push({i,it});if(it.e==='r'){regs[it.n]=(regs[it.n]||0)+1;regL.push({i,it});}it.fotos.forEach(f=>fotos.push({i,it,url:f.url,cual:f.cual}));});
     (i.fotosRev||[]).forEach(f=>fotos.push({i,it:{n:'Foto general de la revisión',e:''},url:f.url,cual:f.cual}));});
+  if(GXC.fotosExtra)GXC.fotosExtra(p.s1,p.s2,ids).forEach(f=>fotos.push(f)); // v47: p. ej. fotos de Servicios en Diésel
   const np=ins.filter(i=>i.np),obs=ins.filter(i=>!i.np&&(i.obs||'').trim()),req=ins.filter(i=>(i.nec||'').trim());
   const kw=(i,arr)=>arr.some(k=>(i.obs||'').toLowerCase().includes(k));
   const graves=obs.filter(i=>kw(i,GXC.graves||[])),fuera=obs.filter(i=>kw(i,['fuera de servicio','fuera de operaci','no funciona','en stock']));
   const quien={};ins.forEach(i=>{const k=(i.quien||'—')+' · T'+(i.turno||'?');quien[k]=(quien[k]||0)+1;});
-  return{p,sel,prog,ins,malos,regs,fotos,np,obs,req,graves,fuera,quien,extra:GXC.extra?GXC.extra(ins):null};}
+  const incompl=ins.filter(i=>!i.np&&i.items.some(it=>!it.e));
+  const diasSin=[];if(!gxcSt.grupo&&!gxcSt.equipo){const ini=GXC.inicio?GXC.inicio():null,todas=GXC.revs();for(let d=(ini&&ini>p.s1)?ini:p.s1;d<=p.s2&&d<hoy;d=gxcMas(d,1))if(!todas.some(i=>i.fecha===d))diasSin.push(+d.slice(8));}
+  return{p,sel,prog,ins,malos,regs,regL,fotos,np,obs,req,graves,fuera,quien,incompl,diasSin,extra:GXC.extra?GXC.extra(ins,p,ids):null};}
 // ---------- HTML del reporte (mismo diseño que Mecánico) ----------
 const GXC_CSS=`@page{size:letter landscape;margin:8mm}
 body{font-family:Segoe UI,Inter,Arial,sans-serif;color:#1f2937;font-size:12px;margin:0;background:#e5e7eb;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -784,6 +787,8 @@ function gxcHTML(){
     (X.crit||[]).forEach(x=>c.push(x));
     if(pe.length<=5)pe.forEach(x=>c.push(['bad',`<b>${gxcE(x.eq.nombre)}</b> (${gxcE(x.eq.id)}) – programada el ${gxcD(x.ds)}, <b>no se realizó</b>`]));
     else c.push(['bad',`<b>${pe.length} programadas sin realizar</b>: ${pe.map(x=>gxcE(x.eq.id)+' ('+gxcD(x.ds).replace(/-\d\d$/,'')+')').join(', ')}`]);
+    if(r.diasSin.length>=3)c.push(['warn',`<b>${r.diasSin.length} días sin ningún registro</b>: ${r.diasSin.join(', ')}`]);
+    if(r.incompl.length)c.push(['warn',`<b>Checklist incompleto</b>: ${r.incompl.map(i=>gxcE(i.equipoId)+' ('+i.items.filter(it=>!it.e).length+')').join(', ')}`]);
     if(r.np.length)c.push(['warn',`<b>No se presentaron a revisión</b>: ${r.np.map(i=>gxcE(i.equipoId)+' ('+gxcD(i.fecha).replace(/-\d\d$/,'')+(i.obs?' · '+gxcE(i.obs):'')+')').join(', ')}`]);
     if(r.fuera.length)c.push(['warn',`<b>Fuera de servicio / operación</b>: ${[...new Set(r.fuera.map(i=>gxcE(i.equipoId)))].join(', ')}`]);
     if(r.req.length)c.push(['info',`<b>${r.req.length} con requisición</b>: ${[...new Set(r.req.map(i=>gxcE(i.equipoId)))].join(', ')}`]);
@@ -792,14 +797,14 @@ function gxcHTML(){
     H+=`<h2>🔴 Lo más crítico</h2><ul class="crit">${c.map(([k,t])=>`<li class="${k}">${t}</li>`).join('')}</ul>`;}
   // ---- seguimiento de un equipo
   if(s.equipo){const cols=r.ins.filter(i=>!i.np&&i.items.length);
-    if(cols.length){const nombres=[...new Set(cols.flatMap(i=>i.items.map(it=>it.n)))],rk={m:0,r:1,b:2};
+    if(cols.length){const base=GXC.itemsDe?GXC.itemsDe(s.equipo):null,nombres=base&&base.length?base:[...new Set(cols.flatMap(i=>i.items.map(it=>it.n)))],rk={m:0,r:1,b:2};
       let m=`<table><tr><th>Punto del checklist</th>${cols.map(i=>`<th>${gxcD(i.fecha)}</th>`).join('')}<th>Tendencia</th></tr>`;
       nombres.forEach(nm=>{const est=cols.map(i=>(i.items.find(it=>it.n===nm)||{}).e||'');const a=est.find(x=>x)||'',b=[...est].reverse().find(x=>x)||'';
         let t='=';if(a&&b&&rk[b]>rk[a])t='↑ mejoró';else if(a&&b&&rk[b]<rk[a])t='↓ empeoró';if(b==='m'&&a==='m'&&est.filter(x=>x).length>1)t='⚠ sigue MAL';
         m+=`<tr><td>${gxcE(nm)}</td>${est.map(x=>{const l=gxcLab(x);return `<td class="c ${l[1]}">${l[0]}</td>`;}).join('')}<td class="${/MAL|empeor/.test(t)?'bad':(/mejor/.test(t)?'ok':'')}">${t}</td></tr>`;});
       H+=`<h2>Evolución del checklist</h2>${m}</table>`;}
     const prox=GXC.proximo(s.equipo);
-    H+=`<h2>Bitácora del equipo</h2><table><tr><th>Fecha</th><th>Tipo</th><th>Quién</th><th>${GXC.medLbl}</th><th>Observación</th></tr>${r.ins.map(i=>`<tr><td>${gxcD(i.fecha)}</td><td>${gxcE(i.tipo)}</td><td>${gxcE(i.quien)} · T${i.turno||'?'}</td><td>${gxcE(i.med||'—')}</td><td>${gxcE(i.obs||'—')}${i.nec?' · <b>Requisitar:</b> '+gxcE(i.nec):''}</td></tr>`).join('')||'<tr><td colspan=5>Sin revisiones en el periodo</td></tr>'}</table>
+    H+=`<h2>Bitácora del equipo</h2><table><tr><th>Fecha</th><th>Tipo</th><th>Quién</th>${GXC.medLbl?`<th>${GXC.medLbl}</th>`:''}<th>Observación</th></tr>${r.ins.map(i=>`<tr><td>${gxcD(i.fecha)}</td><td>${gxcE(i.tipo)}</td><td>${gxcE(i.quien)} · T${i.turno||'?'}</td>${GXC.medLbl?`<td>${gxcE(i.med||'—')}</td>`:''}<td>${gxcE(i.obs||'—')}${i.nec?' · <b>Requisitar:</b> '+gxcE(i.nec):''}</td></tr>`).join('')||'<tr><td colspan=5>Sin revisiones en el periodo</td></tr>'}</table>
       ${prox?`<h2>Próxima programada</h2><div style="font-size:16px;font-weight:800;color:#13294B">${gxcD(prox)}</div>`:''}`;}
   // ---- programa y hallazgos
   if(s.prog||(s.hall&&!s.equipo)){H+=`<div class="cols">`;
@@ -811,6 +816,9 @@ function gxcHTML(){
       <h2>Puntos REGULAR más repetidos</h2><table><tr><th>Punto</th><th>Veces</th></tr>${regs.map(([a,b])=>`<tr><td>${gxcE(a)}</td><td>${b}</td></tr>`).join('')||'<tr><td colspan=2>—</td></tr>'}</table></div>`;}
     H+=`</div>`;
     if(s.hall&&!s.equipo){
+      // v47 · todas las revisiones del periodo (también las Extra, que no entran al programa)
+      H+=`<h2>Revisiones del periodo (${r.ins.length})</h2><table><tr><th>Fecha</th><th>Equipo</th><th>Tipo</th><th>Quién</th>${GXC.medLbl?`<th>${GXC.medLbl}</th>`:''}<th>Hallazgos</th></tr>${r.ins.map(i=>{const m=i.items.filter(t=>t.e==='m').length,g=i.items.filter(t=>t.e==='r').length;return `<tr><td>${gxcD(i.fecha)}</td><td>${gxcE(i.equipoId)} · ${gxcE(i.equipoNombre)}</td><td>${gxcE(i.tipo)}</td><td>${gxcE(i.quien)} · T${i.turno||'?'}</td>${GXC.medLbl?`<td>${gxcE(i.med||'—')}</td>`:''}<td class="${m?'bad':(g?'warn':'ok')}">${i.np?'no se presentó':(m||g?(m?m+' mal':'')+(m&&g?' · ':'')+(g?g+' regular':''):'sin hallazgos')}</td></tr>`;}).join('')||'<tr><td colspan=6>Sin revisiones en el periodo</td></tr>'}</table>`;
+      if(r.regL.length)H+=`<h2>Puntos en REGULAR · vigilar (${r.regL.length})</h2><table><tr><th>Fecha</th><th>Equipo</th><th>Punto</th><th>Comentario</th></tr>${r.regL.map(({i,it})=>`<tr><td>${gxcD(i.fecha)}</td><td>${gxcE(i.equipoId)} · ${gxcE(i.equipoNombre)}</td><td class="warn">${gxcE(it.n)}</td><td>${gxcE(it.c||'—')}</td></tr>`).join('')}</table>`;
       if(X.tabla&&X.tabla.rows.length)H+=`<h2>${X.tabla.tit}</h2><table><tr>${X.tabla.cols.map(c=>`<th>${c}</th>`).join('')}</tr>${X.tabla.rows.map(rw=>`<tr>${rw.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
       if(r.obs.length)H+=`<h2>Observaciones de campo</h2><table><tr><th>Fecha</th><th>Equipo</th><th>Observación</th></tr>${r.obs.map(i=>`<tr><td>${gxcD(i.fecha)}</td><td>${gxcE(i.equipoId)} · ${gxcE(i.equipoNombre)}</td><td>${gxcE(i.obs)}</td></tr>`).join('')}</table>`;
       if(r.req.length)H+=`<h2>Requisiciones</h2><table><tr><th>Fecha</th><th>Equipo</th><th>Requisitar</th></tr>${r.req.map(i=>`<tr><td>${gxcD(i.fecha)}</td><td>${gxcE(i.equipoId)} · ${gxcE(i.equipoNombre)}</td><td>${gxcE(i.nec)}</td></tr>`).join('')}</table>`;}}
@@ -823,7 +831,8 @@ function gxcExport(){
   const p=gxcPeriodo(),s=gxcSt,nom=('Reporte_critico_'+GXC.archivo+'_'+(s.equipo||s.grupo||'todos')+'_'+p.s1+'_al_'+p.s2).replace(/[^\w\-]+/g,'_');
   const w=window.open('','_blank');if(!w){toast('Permite ventanas emergentes para ver el reporte',false);return;}
   const {html}=gxcHTML();
-  w.document.open();w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${gxcE(nom)}</title><style>${GXC_CSS}</style></head><body><div class="bar"><b>📊 Reporte crítico · ${GXC.area}</b><span style="flex:1"></span><button onclick="window.print()">🖨 Imprimir / Guardar PDF</button></div>`+html+'</body></html>');w.document.close();}
+  w.document.open();w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${gxcE(nom)}</title><style>${GXC_CSS}</style></head><body><div class="bar"><b>📊 Reporte crítico · ${GXC.area}</b><span style="flex:1"></span><button onclick="window.print()">🖨 Imprimir / Guardar PDF</button></div>`+html+'</body></html>');w.document.close();
+  if(GXC.alExportar)try{GXC.alExportar();}catch(e){}}
 // ---------- adaptador ELÉCTRICO ----------
 const GXC_TEMP_ALERTA=70; // °C · termografía igual o mayor a esto sale como crítico (ajustable)
 const GXC={area:'MTTO ELÉCTRICO / AUTOM.',archivo:'Electrico',grupoLbl:'Especialidad',grupoTodos:'Todas las especialidades',eqLbl:'Activo',eqTodos:'Todos los activos',medLbl:'Medición',
@@ -834,6 +843,7 @@ const GXC={area:'MTTO ELÉCTRICO / AUTOM.',archivo:'Electrico',grupoLbl:'Especia
     med:[m.v_amp||m.valInst,m.tempMax?m.tempMax+' °C':''].filter(Boolean).join(' · '),temp:parseFloat(m.tempMax),savedAt:r.savedAt};}),
   prog:(s1,s2,ids,hoy)=>{const o=[];for(let d=s1;d<=s2;d=gxcMas(d,1)){if(cfg.atrasosDesde&&d<cfg.atrasosDesde)continue;const c=cicloDe(d);if(c===null)continue;
     cfg.equipos.filter(e=>e.enCiclo!==false&&ids.has(e.id)&&fechaProgramada(e.id,c)===d).forEach(e=>o.push(gxcEst(d,e,revDe(e.id,d),null,hoy)));}return o;},
+  inicio:()=>cfg.atrasosDesde||cfg.startDate,
   proximo:id=>{const h=gxcS(new Date());for(let k=0;k<120;k++){const d=gxcMas(h,k),c=cicloDe(d);if(c!==null&&fechaProgramada(id,c)===d)return d;}return null;},
   graves:['sobrecalent','quemad','chispa','arco','corto','aislamiento','fuga','humo','vibraci','disparo'],
   extra:ins=>{const t=ins.filter(i=>!isNaN(i.temp)).sort((a,b)=>b.temp-a.temp);
