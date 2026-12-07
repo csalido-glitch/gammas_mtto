@@ -382,7 +382,7 @@ table.gx-roll td,table.gx-roll th{cursor:pointer}
    la tabla diesel_config (clave 'global'). Todo lo que guarda en el
    navegador lleva prefijo dsl- para no tocar nada de Gammas.
    ===================================================================== */
-const VERSION='d5';
+const VERSION='d6';
 const SB_URL='https://ewgcufflruljsemexded.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3Z2N1ZmZscnVsanNlbWV4ZGVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg5OTkwNDgsImV4cCI6MjEwNDU3NTA0OH0.K3agZNVCCYbp6qDNLQjZKvCv_jTbVDvdSAAdtSErKBM';
 const SB_H={'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};
@@ -1261,11 +1261,12 @@ function renderReports(){
   const v=$('view-reports');if(!cfg){v.innerHTML='<div class="vacio"><b>Cargando…</b></div>';return;}
   if(!repF.desde&&!repF.hasta){[repF.desde,repF.hasta]=mesActual();}
   const eqOpts=cfg.equipos.filter(e=>!repF.cat||e.categoria===repF.cat);
-  let h=`<div class="tabs">${[['revisiones','Revisiones'],['servicios','Servicios'],['unidad','Por unidad'],['stats','Resumen'],['ranking','Ranking'],['reinc','Reincidencias']].map(([k,t])=>`<div class="${repTab===k?'on':''}" onclick="repTab='${k}';repOpen=null;renderReports()">${t}</div>`).join('')}</div>
+  let h=`<div class="tabs">${[['revisiones','Revisiones'],['servicios','Servicios'],['unidad','Por unidad'],['stats','Resumen'],['ranking','Ranking'],['reinc','Reincidencias'],['critico','🔴 Reporte crítico']].map(([k,t])=>`<div class="${repTab===k?'on':''}" onclick="repTab='${k}';repOpen=null;renderReports()">${t}</div>`).join('')}</div>
     <div class="rfil"><select onchange="repF.cat=this.value;repF.eq='';renderReports()"><option value="">Todas las categorías</option>${CATS.map(k=>`<option ${k===repF.cat?'selected':''}>${k}</option>`).join('')}</select>
       <select onchange="repF.eq=this.value;renderReports()"><option value="">${repTab==='unidad'?'— Elige una unidad —':'Todos los equipos'}</option>${eqOpts.map(e=>`<option value="${esc(e.id)}" ${e.id===repF.eq?'selected':''}>${esc(e.id)} · ${esc(e.nombre)}</option>`).join('')}</select>
       <input type="date" value="${repF.desde}" onchange="repF.desde=this.value;renderReports()"><input type="date" value="${repF.hasta}" onchange="repF.hasta=this.value;renderReports()">
       <button class="btn btn-ghost btn-sm" onclick="descargarCSV()">⬇ CSV</button></div>`;
+  if(repTab==='critico'){v.innerHTML=h.replace(/<div class="rfil">[\s\S]*$/,'')+gxcPanel();return;} // v46
   if(repTab==='stats'){h+=htmlStats();}
   else if(repTab==='ranking'){h+=htmlRanking();}
   else if(repTab==='reinc'){h+=htmlReinc();}
@@ -1503,7 +1504,7 @@ function htmlStats(){ // v45 · estándar 3 áreas: pestaña «Resumen» (antes 
   const sem=Object.keys(wk).sort().slice(-12).map(k=>{const x=cuenta(wk[k]);return{lbl:'Sem. del '+fmtFecha(k),pct:x.T?Math.round(x.M/x.T*100):0};});
   return '<div class="gx-res">'+gxResumen({rango:(repF.desde||repF.hasta)?((repF.desde?fmtFecha(repF.desde):'inicio')+' al '+(repF.hasta?fmtFecha(repF.hasta):'hoy')):'todo el historial',
     kpis:[['Revisiones',L.length,'T1: '+t1+' · T2: '+t2],['Cumplimiento del periodo',pct===null?'—':pct+'%',H+' de '+P+' programadas'+(NP?' · '+NP+' no se presentaron':'')],['Puntos en mal estado (✘)',c.M,'Regulares (~): '+c.R],['Reincidencias activas',rein.length,'2+ veces el mismo punto']],
-    turnos:Object.values(ar).sort((a,b)=>(b.t1+b.t2)-(a.t1+a.t2)),rein,reinAct:"repTab='reinc';renderReports()",det,pdfAct:'',sem})+'</div>';
+    turnos:Object.values(ar).sort((a,b)=>(b.t1+b.t2)-(a.t1+a.t2)),rein,reinAct:"repTab='reinc';renderReports()",det,pdfAct:"repTab='critico';repOpen=null;renderReports()",sem})+'</div>';
 }
 function htmlRanking(){
   const L=filtra(revisiones);
@@ -1586,5 +1587,182 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')swCheck();});
 }
 </script>
+<style>
+/* v46 · Reporte crítico (panel) */
+.gxc-card{padding:14px}.gxc-tit{font-size:16px;font-weight:800}.gxc-sub{font-size:12px;color:var(--sub);margin-bottom:6px}
+.gxc-lab{display:block;font-size:12px;font-weight:800;margin:12px 0 5px}.gxc-segs{display:flex;flex-wrap:wrap}.gxc-seg{flex:1;min-width:70px;padding:10px 6px;border:1px solid var(--border,#cbd5e1);background:var(--surface,#fff);color:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.gxc-seg.on{background:#13294B;color:#fff;border-color:#13294B}.gxc-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:6px}.gxc-row input,.gxc-row select{flex:1;min-width:130px}
+.gxc-sel{width:100%}.gxc-hint{font-size:11px;color:var(--sub);margin-top:4px;width:100%}.gxc-chks{display:flex;flex-direction:column;gap:6px;font-size:13px}.gxc-chks label{display:flex;gap:8px;align-items:center}
+.gxc-per{margin-top:12px;font-size:12.5px;font-weight:700;background:rgba(201,151,0,.12);border-radius:6px;padding:6px 10px}
+#view-reports .tabs{overflow-x:auto}#view-reports .tabs div{white-space:nowrap;padding-left:10px;padding-right:10px}
+</style>
+<script>
+// =====================================================================
+// v46 (7-dic-26) · REPORTE CRÍTICO estándar para Diésel y Eléctrico (mismo formato que Mecánico)
+// Módulo gxc: código IDÉNTICO en diesel.html y electrico.html; lo único que cambia es el adaptador GXC (abajo).
+// Solo LEE lo que la app ya tiene cargado; no escribe nada. Salida: ventana lista para imprimir / Guardar PDF.
+// =====================================================================
+const GXC_MES=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+const GXC_MESL=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+function gxcE(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function gxcP(ds){const p=String(ds).split('-').map(Number);return new Date(p[0],p[1]-1,p[2]);}
+function gxcS(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function gxcD(x){const d=typeof x==='string'?gxcP(x):x;return d.getDate()+'-'+GXC_MES[d.getMonth()]+'-'+String(d.getFullYear()).slice(2);}
+function gxcDias(a,b){return Math.round((gxcP(b)-gxcP(a))/86400000);}
+function gxcMas(ds,n){const d=gxcP(ds);d.setDate(d.getDate()+n);return gxcS(d);}
+function gxcItem(i){const f=i.f||{};return{n:i.n,e:String(i.e||'').toLowerCase(),c:i.c||'',fotos:['antes','despues'].filter(s=>f[s]&&f[s].url&&f[s].status!=='archivada').map(s=>({url:f[s].url,cual:s==='antes'?'Antes':'Después'}))};}
+function gxcEst(ds,e,r,npFn,hoy){const eq={id:e.id,nombre:e.nombre};
+  if(r){if(npFn&&npFn(r))return{ds,eq,st:'no se presentó'};const dl=gxcDias(ds,r.fecha);return dl>0?{ds,eq,st:'con atraso',dl,dr:r.fecha}:{ds,eq,st:'a tiempo'};}
+  return{ds,eq,st:ds>=hoy?'por realizar':'pendiente'};}
+let gxcSt=null;
+function gxcInit(){if(gxcSt)return;const t=new Date();t.setHours(0,0,0,0);const mes=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0');
+  gxcSt={modo:'mes',mes,semana:gxcS(t),decMes:mes,decena:t.getDate()<=10?1:(t.getDate()<=20?2:3),desde:gxcS(new Date(t.getFullYear(),t.getMonth(),1)),hasta:gxcS(t),grupo:'',equipo:'',critico:true,prog:true,hall:true,fotos:true};}
+function gxcPeriodo(){const s=gxcSt;let d1,d2,nombre;
+  if(s.modo==='mes'){const [y,m]=s.mes.split('-').map(Number);d1=new Date(y,m-1,1);d2=new Date(y,m,0);nombre='Mensual · '+GXC_MESL[m-1]+' '+y;}
+  else if(s.modo==='semana'){const b=gxcP(s.semana);d1=new Date(b);d1.setDate(b.getDate()-b.getDay());d2=new Date(d1);d2.setDate(d1.getDate()+6);nombre='Semanal';}
+  else if(s.modo==='decena'){const [y,m]=s.decMes.split('-').map(Number);const fin=new Date(y,m,0).getDate();
+    d1=new Date(y,m-1,s.decena===1?1:(s.decena===2?11:21));d2=new Date(y,m-1,s.decena===1?10:(s.decena===2?20:fin));nombre='Decenal · '+(s.decena===1?'1.ª':s.decena===2?'2.ª':'3.ª')+' decena de '+GXC_MESL[m-1];}
+  else{d1=gxcP(s.desde);d2=gxcP(s.hasta);if(d2<d1){const x=d1;d1=d2;d2=x;}nombre='Periodo';}
+  return{d1,d2,s1:gxcS(d1),s2:gxcS(d2),nombre,sub:gxcD(d1)+' al '+gxcD(d2)};}
+function gxcSel(){return GXC.equipos().filter(e=>(!gxcSt.grupo||e.grupo===gxcSt.grupo)&&(!gxcSt.equipo||e.id===gxcSt.equipo));}
+function gxcPanel(){
+  gxcInit();const s=gxcSt,gr=GXC.grupos(),eqs=GXC.equipos().filter(e=>!s.grupo||e.grupo===s.grupo);
+  const seg=['semana','decena','mes','rango'].map(m=>`<button class="gxc-seg${s.modo===m?' on':''}" onclick="gxcSet('modo','${m}')">${{semana:'Semana',decena:'Decena',mes:'Mes',rango:'Rango'}[m]}</button>`).join('');
+  let per='';
+  if(s.modo==='mes')per=`<input type="month" value="${s.mes}" onchange="gxcSet('mes',this.value)">`;
+  else if(s.modo==='semana')per=`<input type="date" value="${s.semana}" onchange="gxcSet('semana',this.value)"><span class="gxc-hint">semana de domingo a sábado que contiene ese día</span>`;
+  else if(s.modo==='decena')per=`<input type="month" value="${s.decMes}" onchange="gxcSet('decMes',this.value)"><select onchange="gxcSet('decena',+this.value)">${[1,2,3].map(n=>`<option value="${n}"${s.decena===n?' selected':''}>${n===1?'1.ª (1–10)':n===2?'2.ª (11–20)':'3.ª (21–fin)'}</option>`).join('')}</select>`;
+  else per=`<input type="date" value="${s.desde}" onchange="gxcSet('desde',this.value)"><span>al</span><input type="date" value="${s.hasta}" onchange="gxcSet('hasta',this.value)">`;
+  const p=gxcPeriodo();
+  return `<div class="card gxc-card" id="gxc-panel">
+    <div class="gxc-tit">🔴 Reporte crítico</div><div class="gxc-sub">Lo más crítico del periodo, listo para exportar.</div>
+    <label class="gxc-lab">1 · Periodo</label><div class="gxc-segs">${seg}</div><div class="gxc-row">${per}</div>
+    <label class="gxc-lab">2 · ${GXC.grupoLbl}</label><select class="gxc-sel" onchange="gxcSet('grupo',this.value)"><option value="">${GXC.grupoTodos}</option>${gr.map(g=>`<option value="${gxcE(g.k)}"${g.k===s.grupo?' selected':''}>${gxcE(g.lbl)}</option>`).join('')}</select>
+    <label class="gxc-lab">3 · ${GXC.eqLbl}</label><select class="gxc-sel" onchange="gxcSet('equipo',this.value)"><option value="">${GXC.eqTodos}</option>${eqs.map(e=>`<option value="${gxcE(e.id)}"${e.id===s.equipo?' selected':''}>${gxcE(e.id)} · ${gxcE(e.nombre)}</option>`).join('')}</select>
+    ${s.equipo?'<div class="gxc-hint">Con un solo equipo el reporte es de <b>seguimiento</b>: evolución de cada punto del checklist.</div>':''}
+    <label class="gxc-lab">4 · Incluir</label>
+    <div class="gxc-chks">${[['critico','Lo más crítico'],['prog','Cumplimiento del programa'],['hall','Hallazgos y observaciones'],['fotos','Fotos de evidencia']].map(([k,t])=>`<label><input type="checkbox"${s[k]?' checked':''} onchange="gxcSet('${k}',this.checked)"> ${t}</label>`).join('')}</div>
+    <div class="gxc-per">📅 ${gxcE(p.nombre)} · ${p.sub}</div>
+    <label class="gxc-lab">5 · Generar</label>
+    <button class="btn btn-primary" style="width:100%" onclick="gxcExport()">📄 Ver / Guardar PDF</button></div>`;}
+function gxcSet(k,v){gxcSt[k]=v;if(k==='grupo')gxcSt.equipo='';const el=document.getElementById('gxc-panel');if(el)el.outerHTML=gxcPanel();}
+// ---------- cálculo ----------
+function gxcCalc(){
+  const p=gxcPeriodo(),sel=gxcSel(),ids=new Set(sel.map(e=>e.id)),hoy=gxcS(new Date());
+  const prog=GXC.prog(p.s1,p.s2,ids,hoy);
+  const ins=GXC.revs().filter(r=>ids.has(r.equipoId)&&r.fecha>=p.s1&&r.fecha<=p.s2).sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:(a.savedAt||0)-(b.savedAt||0));
+  const malos=[],regs={},fotos=[];
+  ins.forEach(i=>{i.items.forEach(it=>{if(it.e==='m')malos.push({i,it});if(it.e==='r')regs[it.n]=(regs[it.n]||0)+1;it.fotos.forEach(f=>fotos.push({i,it,url:f.url,cual:f.cual}));});
+    (i.fotosRev||[]).forEach(f=>fotos.push({i,it:{n:'Foto general de la revisión',e:''},url:f.url,cual:f.cual}));});
+  const np=ins.filter(i=>i.np),obs=ins.filter(i=>!i.np&&(i.obs||'').trim()),req=ins.filter(i=>(i.nec||'').trim());
+  const kw=(i,arr)=>arr.some(k=>(i.obs||'').toLowerCase().includes(k));
+  const graves=obs.filter(i=>kw(i,GXC.graves||[])),fuera=obs.filter(i=>kw(i,['fuera de servicio','fuera de operaci','no funciona','en stock']));
+  const quien={};ins.forEach(i=>{const k=(i.quien||'—')+' · T'+(i.turno||'?');quien[k]=(quien[k]||0)+1;});
+  return{p,sel,prog,ins,malos,regs,fotos,np,obs,req,graves,fuera,quien,extra:GXC.extra?GXC.extra(ins):null};}
+// ---------- HTML del reporte (mismo diseño que Mecánico) ----------
+const GXC_CSS=`@page{size:letter landscape;margin:8mm}
+body{font-family:Segoe UI,Inter,Arial,sans-serif;color:#1f2937;font-size:12px;margin:0;background:#e5e7eb;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar{position:sticky;top:0;background:#13294B;color:#fff;padding:8px 16px;display:flex;gap:10px;align-items:center;z-index:5}.bar button{background:#C99700;color:#fff;border:0;border-radius:5px;padding:6px 14px;font-weight:700;cursor:pointer}
+.pg{background:#fff;max-width:1100px;margin:12px auto;padding:16px 22px;box-shadow:0 1px 4px rgba(0,0,0,.15)}
+.brk{break-before:page;page-break-before:always}
+.hd{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:3px solid #13294B;padding-bottom:5px;margin-bottom:8px}
+h1{font-size:12px;color:#13294B;margin:0;letter-spacing:.04em}.per{font-size:20px;font-weight:800;color:#13294B}.per span{font-size:13px;font-weight:600;color:#64748b;margin-left:6px}
+.logo{font-weight:700;color:#C99700;text-align:right}.logo small{color:#64748b;font-weight:600}
+.filt{background:#eef2f7;border:1px dashed #94a3b8;border-radius:6px;padding:4px 10px;margin-bottom:6px}.filt em{font-style:normal;background:#fff;border:1px solid #cbd5e1;border-radius:4px;padding:1px 8px;margin-right:10px}
+.kpis{display:flex;gap:7px;margin-bottom:8px}.k{flex:1;border:1px solid #e5e7eb;border-left:6px solid #94a3b8;border-radius:6px;padding:5px 9px}
+.k b{display:block;font-size:21px;color:#13294B}.k i{display:block;font-style:normal;font-weight:600;font-size:11px}.k small{color:#64748b;font-size:10.5px}
+.k.ok{border-left-color:#16a34a}.k.warn{border-left-color:#d97706}.k.bad{border-left-color:#dc2626}.k.bad b{color:#b91c1c}
+h2{font-size:13.5px;color:#13294B;margin:9px 0 4px}
+ul.crit{margin:0;padding:0;list-style:none;columns:2;column-gap:14px}ul.crit li{padding:3px 7px 3px 19px;position:relative;break-inside:avoid;margin-bottom:3px;border-radius:4px}
+ul.crit li:before{content:'';position:absolute;left:7px;top:9px;width:7px;height:7px;border-radius:50%}
+li.bad{background:#fef2f2}li.bad:before{background:#dc2626}li.warn{background:#fffbeb}li.warn:before{background:#d97706}li.info{background:#f1f5f9}li.info:before{background:#64748b}li.ok{background:#f0fdf4}li.ok:before{background:#16a34a}
+.dt{color:#64748b;font-size:10.5px}.cols{display:flex;gap:16px}.cols>div{flex:1;min-width:0}
+table{border-collapse:collapse;width:100%}th{background:#13294B;color:#fff;text-align:left;padding:3px 6px;font-size:11px}td{padding:2px 6px;border-bottom:1px solid #eef2f7;font-size:11px;vertical-align:top}
+td.ok{color:#15803d;font-weight:600}td.warn{color:#b45309;font-weight:600}td.bad{color:#b91c1c;font-weight:700}td.fut{color:#64748b}
+td.c{text-align:center;font-weight:700}td.c.ok{background:#dcfce7;color:#166534}td.c.warn{background:#fef3c7;color:#92400e}td.c.bad{background:#fee2e2;color:#991b1b}td.c.n{background:#f1f5f9;color:#64748b}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.ph{border:1px solid #e5e7eb;border-radius:6px;overflow:hidden;break-inside:avoid}
+.ph img{width:100%;height:220px;object-fit:contain;display:block;background:#1f2937}.cap{padding:3px 6px;font-size:10.5px;line-height:1.3}
+.st{font-weight:700}.st.r{color:#b45309}.st.m{color:#b91c1c}.st.b{color:#15803d}.st.n{color:#64748b}
+.foot{margin-top:8px;font-size:9.5px;color:#94a3b8;border-top:1px solid #e5e7eb;padding-top:3px}
+@media print{body{background:#fff}.bar{display:none}.pg{box-shadow:none;margin:0;max-width:none;padding:0}}`;
+function gxcHead(r,pag){const s=gxcSt,eq=s.equipo?GXC.equipos().find(e=>e.id===s.equipo):null,g=GXC.grupos().find(x=>x.k===s.grupo);
+  const titulo=eq?('Seguimiento de equipo · '+eq.id+' '+eq.nombre):(g?('Por '+GXC.grupoLbl.toLowerCase()+' · '+g.lbl):r.p.nombre);
+  return `<div class="filt">Filtro → <b>${GXC.grupoLbl}:</b> <em>${gxcE(g?g.lbl:'Todas')}</em><b>Equipo:</b> <em>${gxcE(eq?eq.id+' · '+eq.nombre:'Todos ('+r.sel.length+')')}</em><b>Periodo:</b> <em>${r.p.sub}</em></div>
+  <div class="hd"><div><h1>REPORTE CRÍTICO · GAMMAS ${GXC.area}</h1><div class="per">${gxcE(titulo)} <span>${r.p.sub}</span></div></div><div class="logo">MRT · Cieneguita<br><small>${pag}</small></div></div>`;}
+function gxcLab(e){return {b:['BIEN','ok'],r:['REG.','warn'],m:['MAL','bad']}[e]||['—','n'];}
+function gxcHTML(){
+  const r=gxcCalc(),s=gxcSt,X=r.extra||{};
+  const n=r.prog.filter(x=>x.st!=='por realizar').length,at=r.prog.filter(x=>x.st==='a tiempo').length,ca=r.prog.filter(x=>x.st==='con atraso').length;
+  const pe=r.prog.filter(x=>x.st==='pendiente'),npP=r.prog.filter(x=>x.st==='no se presentó');
+  const pct=x=>n?Math.round(100*x/n)+'%':'–',sem=!n?'n':(at/n>=.9?'ok':((at+ca)/n>=.8?'warn':'bad'));
+  const eqMal=new Set(r.malos.map(m=>m.i.equipoId));
+  const k5=X.kpi?`<div class="k ${X.kpi[3]||'n'}"><b>${X.kpi[0]}</b><i>${X.kpi[1]}</i><small>${X.kpi[2]}</small></div>`
+    :`<div class="k ${r.np.length?'warn':'ok'}"><b>${r.np.length}</b><i>No se presentaron</i><small>sin unidad para revisar</small></div>`;
+  let H=`<div class="pg">${gxcHead(r,'Resumen')}<div class="kpis">
+   <div class="k ${sem}"><b>${pct(at)}</b><i>Cumplimiento a tiempo</i><small>${at} de ${n} programadas</small></div>
+   <div class="k ${n&&(at+ca)===n?'ok':'warn'}"><b>${pct(at+ca)}</b><i>Realizadas (a tiempo + atraso)</i><small>${ca} con atraso${npP.length?' · '+npP.length+' no se presentó':''}</small></div>
+   <div class="k ${pe.length?'bad':'ok'}"><b>${pe.length}</b><i>Programadas sin realizar</i><small>pendientes al corte</small></div>
+   <div class="k ${r.malos.length?'bad':'ok'}"><b>${r.malos.length}</b><i>Puntos en MAL estado</i><small>${eqMal.size} equipos</small></div>
+   ${k5}
+   <div class="k n"><b>${r.ins.length}</b><i>Revisiones</i><small>${r.fotos.length} fotos de evidencia</small></div></div>`;
+  if(s.critico){const c=[];
+    r.malos.forEach(({i,it})=>c.push(['bad',`<b>${gxcE(i.equipoNombre)}</b> (${gxcE(i.equipoId)}) – ${gxcE(it.n)}${it.c?': '+gxcE(it.c):''} <span class="dt">${gxcD(i.fecha)}</span>`]));
+    r.graves.forEach(i=>c.push(['bad',`<b>${gxcE(i.equipoNombre)}</b> – ${gxcE(i.obs)} <span class="dt">${gxcD(i.fecha)}</span>`]));
+    (X.crit||[]).forEach(x=>c.push(x));
+    if(pe.length<=5)pe.forEach(x=>c.push(['bad',`<b>${gxcE(x.eq.nombre)}</b> (${gxcE(x.eq.id)}) – programada el ${gxcD(x.ds)}, <b>no se realizó</b>`]));
+    else c.push(['bad',`<b>${pe.length} programadas sin realizar</b>: ${pe.map(x=>gxcE(x.eq.id)+' ('+gxcD(x.ds).replace(/-\d\d$/,'')+')').join(', ')}`]);
+    if(r.np.length)c.push(['warn',`<b>No se presentaron a revisión</b>: ${r.np.map(i=>gxcE(i.equipoId)+' ('+gxcD(i.fecha).replace(/-\d\d$/,'')+(i.obs?' · '+gxcE(i.obs):'')+')').join(', ')}`]);
+    if(r.fuera.length)c.push(['warn',`<b>Fuera de servicio / operación</b>: ${[...new Set(r.fuera.map(i=>gxcE(i.equipoId)))].join(', ')}`]);
+    if(r.req.length)c.push(['info',`<b>${r.req.length} con requisición</b>: ${[...new Set(r.req.map(i=>gxcE(i.equipoId)))].join(', ')}`]);
+    const q=Object.entries(r.quien);if(q.length)c.push(['info','Registró: '+q.map(([k,v])=>`<b>${gxcE(k)}</b> (${v})`).join(', ')]);
+    if(!c.length)c.push(['ok','Sin hallazgos críticos en el periodo.']);
+    H+=`<h2>🔴 Lo más crítico</h2><ul class="crit">${c.map(([k,t])=>`<li class="${k}">${t}</li>`).join('')}</ul>`;}
+  // ---- seguimiento de un equipo
+  if(s.equipo){const cols=r.ins.filter(i=>!i.np&&i.items.length);
+    if(cols.length){const nombres=[...new Set(cols.flatMap(i=>i.items.map(it=>it.n)))],rk={m:0,r:1,b:2};
+      let m=`<table><tr><th>Punto del checklist</th>${cols.map(i=>`<th>${gxcD(i.fecha)}</th>`).join('')}<th>Tendencia</th></tr>`;
+      nombres.forEach(nm=>{const est=cols.map(i=>(i.items.find(it=>it.n===nm)||{}).e||'');const a=est.find(x=>x)||'',b=[...est].reverse().find(x=>x)||'';
+        let t='=';if(a&&b&&rk[b]>rk[a])t='↑ mejoró';else if(a&&b&&rk[b]<rk[a])t='↓ empeoró';if(b==='m'&&a==='m'&&est.filter(x=>x).length>1)t='⚠ sigue MAL';
+        m+=`<tr><td>${gxcE(nm)}</td>${est.map(x=>{const l=gxcLab(x);return `<td class="c ${l[1]}">${l[0]}</td>`;}).join('')}<td class="${/MAL|empeor/.test(t)?'bad':(/mejor/.test(t)?'ok':'')}">${t}</td></tr>`;});
+      H+=`<h2>Evolución del checklist</h2>${m}</table>`;}
+    const prox=GXC.proximo(s.equipo);
+    H+=`<h2>Bitácora del equipo</h2><table><tr><th>Fecha</th><th>Tipo</th><th>Quién</th><th>${GXC.medLbl}</th><th>Observación</th></tr>${r.ins.map(i=>`<tr><td>${gxcD(i.fecha)}</td><td>${gxcE(i.tipo)}</td><td>${gxcE(i.quien)} · T${i.turno||'?'}</td><td>${gxcE(i.med||'—')}</td><td>${gxcE(i.obs||'—')}${i.nec?' · <b>Requisitar:</b> '+gxcE(i.nec):''}</td></tr>`).join('')||'<tr><td colspan=5>Sin revisiones en el periodo</td></tr>'}</table>
+      ${prox?`<h2>Próxima programada</h2><div style="font-size:16px;font-weight:800;color:#13294B">${gxcD(prox)}</div>`:''}`;}
+  // ---- programa y hallazgos
+  if(s.prog||(s.hall&&!s.equipo)){H+=`<div class="cols">`;
+    if(s.prog)H+=`<div><h2>Cumplimiento del programa</h2><table><tr><th>Fecha prog.</th><th>Equipo</th><th>Estado</th></tr>${r.prog.map(x=>{const cl={'a tiempo':'ok','con atraso':'warn','pendiente':'bad','no se presentó':'warn','por realizar':'fut'}[x.st];return `<tr><td>${gxcD(x.ds)}</td><td>${gxcE(x.eq.id)} · ${gxcE(x.eq.nombre)}</td><td class="${cl}">${x.st==='con atraso'?'atraso '+x.dl+' d ('+gxcD(x.dr)+')':x.st}</td></tr>`;}).join('')||'<tr><td colspan=3>Sin programadas en el periodo</td></tr>'}</table></div>`;
+    if(s.hall&&!s.equipo){
+      const rank=r.ins.map(i=>({i,mal:i.items.filter(t=>t.e==='m').length,reg:i.items.filter(t=>t.e==='r').length})).filter(x=>x.mal||x.reg>=2).sort((a,b)=>(b.mal*3+b.reg)-(a.mal*3+a.reg)).slice(0,8);
+      const regs=Object.entries(r.regs).sort((a,b)=>b[1]-a[1]).slice(0,6);
+      H+=`<div><h2>Equipos con más hallazgos</h2><table><tr><th>Equipo</th><th>Fecha</th><th>Mal</th><th>Reg.</th></tr>${rank.map(x=>`<tr><td>${gxcE(x.i.equipoId)} · ${gxcE(x.i.equipoNombre)}</td><td>${gxcD(x.i.fecha)}</td><td class="${x.mal?'bad':''}">${x.mal||'–'}</td><td>${x.reg}</td></tr>`).join('')||'<tr><td colspan=4>Sin hallazgos</td></tr>'}</table>
+      <h2>Puntos REGULAR más repetidos</h2><table><tr><th>Punto</th><th>Veces</th></tr>${regs.map(([a,b])=>`<tr><td>${gxcE(a)}</td><td>${b}</td></tr>`).join('')||'<tr><td colspan=2>—</td></tr>'}</table></div>`;}
+    H+=`</div>`;
+    if(s.hall&&!s.equipo){
+      if(X.tabla&&X.tabla.rows.length)H+=`<h2>${X.tabla.tit}</h2><table><tr>${X.tabla.cols.map(c=>`<th>${c}</th>`).join('')}</tr>${X.tabla.rows.map(rw=>`<tr>${rw.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+      if(r.obs.length)H+=`<h2>Observaciones de campo</h2><table><tr><th>Fecha</th><th>Equipo</th><th>Observación</th></tr>${r.obs.map(i=>`<tr><td>${gxcD(i.fecha)}</td><td>${gxcE(i.equipoId)} · ${gxcE(i.equipoNombre)}</td><td>${gxcE(i.obs)}</td></tr>`).join('')}</table>`;
+      if(r.req.length)H+=`<h2>Requisiciones</h2><table><tr><th>Fecha</th><th>Equipo</th><th>Requisitar</th></tr>${r.req.map(i=>`<tr><td>${gxcD(i.fecha)}</td><td>${gxcE(i.equipoId)} · ${gxcE(i.equipoNombre)}</td><td>${gxcE(i.nec)}</td></tr>`).join('')}</table>`;}}
+  H+=`<div class="foot">Fuente: Gammas ${GXC.area} · generado el ${gxcD(new Date())} · solo lectura</div></div>`;
+  if(s.fotos&&r.fotos.length)for(let k=0;k<r.fotos.length;k+=10)
+    H+=`<div class="pg brk">${gxcHead(r,'Evidencia fotográfica '+(k/10+1))}<div class="grid">${r.fotos.slice(k,k+10).map(f=>{const l={r:'REGULAR',m:'MAL',b:'BIEN'}[f.it.e]||'—';return `<div class="ph"><img src="${gxcE(f.url)}"><div class="cap"><b>${gxcE(f.i.equipoId)}</b> · ${gxcE(f.i.equipoNombre)}<br>${gxcE(f.it.n)} · <span class="st ${f.it.e||'n'}">${l}</span> · ${f.cual} · ${gxcD(f.i.fecha)}</div></div>`;}).join('')}</div></div>`;
+  return{html:H,r};}
+function gxcExport(){
+  if(!GXC.revs().length){toast('Sin revisiones cargadas todavía',false);return;}
+  const p=gxcPeriodo(),s=gxcSt,nom=('Reporte_critico_'+GXC.archivo+'_'+(s.equipo||s.grupo||'todos')+'_'+p.s1+'_al_'+p.s2).replace(/[^\w\-]+/g,'_');
+  const w=window.open('','_blank');if(!w){toast('Permite ventanas emergentes para ver el reporte',false);return;}
+  const {html}=gxcHTML();
+  w.document.open();w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${gxcE(nom)}</title><style>${GXC_CSS}</style></head><body><div class="bar"><b>📊 Reporte crítico · ${GXC.area}</b><span style="flex:1"></span><button onclick="window.print()">🖨 Imprimir / Guardar PDF</button></div>`+html+'</body></html>');w.document.close();}
+// ---------- adaptador DIÉSEL ----------
+const GXC={area:'MTTO DIÉSEL',archivo:'Diesel',grupoLbl:'Categoría',grupoTodos:'Todas las categorías',eqLbl:'Equipo',eqTodos:'Todos los equipos',medLbl:'Km / horómetro',
+  grupos:()=>CATS.map(k=>({k,lbl:k})),
+  equipos:()=>cfg?cfg.equipos.map(e=>({id:e.id,nombre:e.nombre,grupo:e.categoria})):[],
+  revs:()=>revisiones.map(r=>{const fo=r.fotos||{};return{id:r.id,fecha:r.fecha,equipoId:r.equipoId,equipoNombre:r.equipoNombre,grupo:r.categoria,quien:r.mecanico,turno:r.turno,tipo:tipoLbl(r),np:esNoPres(r),
+    items:(r.items||[]).map(gxcItem),fotosRev:['antes','despues'].filter(s=>fo[s]&&fo[s].url&&fo[s].status!=='archivada').map(s=>({url:fo[s].url,cual:s==='antes'?'Antes':'Después'})),
+    obs:esNoPres(r)?npMotivo(r):(r.observaciones||''),nec:r.necesidades||'',med:(r.kmHorometro!=null&&r.kmHorometro!==''&&!isNaN(r.kmHorometro))?Number(r.kmHorometro).toLocaleString('es-MX')+(r.categoria==='Ligero'?' km':' h'):'',savedAt:r.savedAt};}),
+  prog:(s1,s2,ids,hoy)=>{const o=[];for(let d=s1;d<=s2;d=gxcMas(d,1)){if(cfg.atrasosDesde&&d<cfg.atrasosDesde)continue;programadosEn(d).filter(e=>ids.has(e.id)).forEach(e=>o.push(gxcEst(d,e,revDe(e.id,d),esNoPres,hoy)));}return o;},
+  proximo:id=>{const h=gxcS(new Date());for(let k=0;k<120;k++){const d=gxcMas(h,k);if(programadosEn(d).some(e=>e.id===id))return d;}return null;},
+  graves:['fuga','fractur','fisura','rotur','sin freno','frenos','llanta','humo','sobrecalent'],
+  extra:null};
+</script>
+
 </body>
 </html>
