@@ -252,7 +252,7 @@ table.gx-roll th.gx-hoy{background:var(--accent);color:#fff}table.gx-roll th.gx-
 table.gx-roll td.gx-hoy{background:rgba(148,163,184,.14);border-left:1.5px solid var(--accent);border-right:1.5px solid var(--accent)}
 .gx-pip{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:21px;padding:0 6px;border-radius:6px;font-size:11px;font-weight:800;color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.18);font-style:normal}
 .gx-pip.ok{background:#16a34a}.gx-pip.late{background:#ea580c}.gx-pip.no{background:#dc2626}.gx-pip.np{background:#6b7280}
-.gx-pip.pr{background:#c99700}.gx-pip.ex{background:#7c3aed}.gx-pip.hoy{background:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
+.gx-pip.pr{background:#c99700}.gx-pip.rp{background:#0284c7}.gx-pip.ex{background:#7c3aed}.gx-pip.hoy{background:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
 .gx-pip.pa{background:#e5e7eb;color:#94a3b8;box-shadow:none}
 .gx-ley{display:flex;gap:14px;flex-wrap:wrap;padding:10px 14px;font-size:11.5px;color:var(--sub);background:var(--bg);border-top:1px solid var(--border)}
 .gx-ley span{display:inline-flex;align-items:center;gap:6px}
@@ -382,7 +382,7 @@ table.gx-roll td,table.gx-roll th{cursor:pointer}
    la tabla diesel_config (clave 'global'). Todo lo que guarda en el
    navegador lleva prefijo dsl- para no tocar nada de Gammas.
    ===================================================================== */
-const VERSION='d10';
+const VERSION='d11';
 const SB_URL='https://ewgcufflruljsemexded.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3Z2N1ZmZscnVsanNlbWV4ZGVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg5OTkwNDgsImV4cCI6MjEwNDU3NTA0OH0.K3agZNVCCYbp6qDNLQjZKvCv_jTbVDvdSAAdtSErKBM';
 const SB_H={'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};
@@ -719,6 +719,7 @@ function fechaProgramada(eqId,c){
 }
 function fechaProgDe(r){
   if(r.tipo==='normal')return r.fecha;
+  if(r.tipo&&r.tipo.startsWith('reprog|'))return r.tipo.split('|')[1]; // v53
   if(r.tipo&&r.tipo.startsWith('atrasada|'))return r.tipo.split('|')[1];
   return null;
 }
@@ -847,10 +848,17 @@ function card(e,tag,onclick,extra){
 /* v43 · «No se presentó con el vehículo»: se guarda sin checklist ni km y con la marca al inicio de observaciones */
 const NP_MARCA='🚫 NO SE PRESENTÓ';
 function esNoPres(r){return !!r&&r.tipo!=='extra'&&r.tipo!=='reinspeccion'&&(!r.items||!r.items.length)&&String(r.observaciones||'').startsWith(NP_MARCA);}
+/* v53 · «Reprogramar»: el mecánico mueve SOLO esta vez la revisión a otro día. Se guarda como registro sin checklist
+   con tipo 'reprog|<fecha programada>|<nueva fecha>' (funciona sin internet y se sube como cualquier revisión). */
+const RP_MARCA='📅 REPROGRAMADA',RP_MAX_DIAS=14;
+function esReprog(r){return !!r&&String(r.tipo||'').startsWith('reprog|');}
+function rpNueva(r){return esReprog(r)?String(r.tipo).split('|')[2]:null;}
+function rpMotivo(r){return String(r.observaciones||'').replace(RP_MARCA,'').replace(/^\s*·\s*/,'');}
+function reprogramadosA(d){const out=[];revisiones.forEach(r=>{if(esReprog(r)&&rpNueva(r)===d){const e=cfg.equipos.find(x=>x.id===r.equipoId);if(e&&!out.includes(e))out.push(e);}});return out;}
 function npMotivo(r){return String(r.observaciones||'').slice(NP_MARCA.length).replace(/^\s*·\s*/,'');}
-function tipoLbl(r){if(esNoPres(r))return 'No se presentó';return r.tipo==='extra'?'Extra':r.tipo==='reinspeccion'?'Reinspección':r.tipo==='normal'?'En fecha':'Atrasada';}
-function tipoTag(r){if(esNoPres(r))return '<span class="tag t-no">🚫 No se presentó</span>';return r.tipo==='extra'?'<span class="tag t-extra">Extra</span>':r.tipo==='reinspeccion'?'<span class="tag t-no">Reinsp.</span>':r.tipo==='normal'?'<span class="tag t-comp">En fecha</span>':'<span class="tag t-pend">Atrasada</span>';}
-function programadosEn(d){const c=cicloDe(d);if(c===null)return [];return equiposCiclo().filter(e=>fechaProgramada(e.id,c)===d);}
+function tipoLbl(r){if(esNoPres(r))return 'No se presentó';if(esReprog(r))return 'Reprogramada al '+fmtFecha(rpNueva(r));return r.tipo==='extra'?'Extra':r.tipo==='reinspeccion'?'Reinspección':r.tipo==='normal'?'En fecha':'Atrasada';}
+function tipoTag(r){if(esNoPres(r))return '<span class="tag t-no">🚫 No se presentó</span>';if(esReprog(r))return '<span class="tag t-prog">📅 Reprogramada al '+fmtFecha(rpNueva(r))+'</span>';return r.tipo==='extra'?'<span class="tag t-extra">Extra</span>':r.tipo==='reinspeccion'?'<span class="tag t-no">Reinsp.</span>':r.tipo==='normal'?'<span class="tag t-comp">En fecha</span>':'<span class="tag t-pend">Atrasada</span>';}
+function programadosEn(d){const c=cicloDe(d);const base=c===null?[]:equiposCiclo().filter(e=>fechaProgramada(e.id,c)===d);reprogramadosA(d).forEach(e=>{if(!base.includes(e))base.push(e);});return base;}
 /* Igual que Gammas: revisa los últimos 30 días y deja SOLO la fecha más antigua pendiente de cada equipo */
 function getAtrasadas(){
   const hoy=todayStr(),m=new Map();
@@ -890,10 +898,11 @@ function renderHome(){
   if(c===null){v.innerHTML=h+`<div class="vacio"><b>El ciclo aún no arranca</b>Empieza el ${fmtFecha(cfg.startDate)}. Se cambia en Admin → Configuración.</div>`;return;}
   // v45 · estándar 3 áreas
   const tt=getTurno()===1?'T1 · Día':'T2 · Noche';
-  h+=gxHoy({fecha:fmtFecha(hoy),turnoTxt:tt,area:'Mtto Diésel',total:deHoy.length,hechos:deHoy.filter(e=>{const r=revDe(e.id,hoy);return r&&!esNoPres(r);}).length,label:'Horómetro / Km anterior',
+  h+=gxHoy({fecha:fmtFecha(hoy),turnoTxt:tt,area:'Mtto Diésel',total:deHoy.filter(e=>!esReprog(revDe(e.id,hoy))).length,hechos:deHoy.filter(e=>{const r=revDe(e.id,hoy);return r&&!esNoPres(r)&&!esReprog(r);}).length,label:'Horómetro / Km anterior',
     atr:atr.map(x=>({id:x.e.id,nombre:x.e.nombre,area:x.e.categoria,tocaba:fmtFecha(x.fp),dato:gxDatoDsl(x.e),act:`abrirForm('${x.e.id}','atrasada|${x.fp}')`})),
     hoy:deHoy.map(e=>{const r=revDe(e.id,hoy),sv=r&&servicios.find(x=>x.revisionId===r.id);
       if(r&&esNoPres(r))return{id:e.id,nombre:e.nombre,area:e.categoria,est:'np',dato:gxDatoDsl(e),footL:'Registró '+esc(r.mecanico)+(npMotivo(r)?' · '+esc(npMotivo(r)):'')};
+      if(r&&esReprog(r))return{id:e.id,nombre:e.nombre,area:e.categoria,est:'rp',rpTxt:'Pasa al '+fmtFecha(rpNueva(r)),dato:gxDatoDsl(e),footL:'Reprogramó '+esc(r.mecanico)+(rpMotivo(r)?' · '+esc(rpMotivo(r)):'')};
       return{id:e.id,nombre:e.nombre,area:e.categoria,est:r?'ok':'pend',dato:gxDatoDsl(e),act:r?'':`abrirForm('${e.id}','normal')`,
         footL:r?esc(r.mecanico)+' · T'+r.turno+(r.pending?' · ⏳':'')+(sv?' · 🔧 '+folioTxt(sv):''):esc(e.responsable||'')};})});
   const ini=inicioCiclo(c),fin=addDays(ini,cfg.cycleDays-1);
@@ -920,6 +929,8 @@ function abrirForm(eqId,tipo){
   FORM={np:false,srv:{on:false,servicio:'',desc:'',fotos:{}},eq:e,tipo,items:its.map(n=>({n,e:'',c:''})),km:'',operador:'',apoyo:'',obs:'',nec:'',fotos:{antes:null,despues:null}};
   showView('form');
 }
+// v53 · desde el Roll, un día programado a futuro se puede reprogramar antes de que llegue
+function abrirReprog(eqId,fp){abrirForm(eqId,'normal');if(!FORM)return;FORM.rp=true;FORM.rpFp=fp;renderForm();}
 function renderForm(){
   const v=$('view-form');if(!FORM){v.innerHTML='';return;}
   const f=FORM,e=f.eq;
@@ -927,7 +938,19 @@ function renderForm(){
   const fpA=f.tipo&&f.tipo.startsWith('atrasada|')?f.tipo.split('|')[1]:null;
   const banner=fpA&&!f.edit?`<div class="aviso ambar" style="margin:8px 14px 0"><b>⚠ Revisión atrasada</b><span>Programada: <b>${fmtFecha(fpA)}</b> · Realizando hoy: <b>${fmtFecha(todayStr())}</b></span></div>`:'';
   const puedeNP=!f.despues&&(f.tipo==='normal'||(f.tipo&&f.tipo.startsWith('atrasada|')));
-  const npBtn=puedeNP?`<div class="pad" style="padding-bottom:0"><button class="btn ${f.np?'btn-primary':'btn-ghost'} w100" style="${f.np?'background:var(--red);border-color:var(--red)':'color:var(--red);border-color:var(--red)'}" onclick="FORM.np=!FORM.np;renderForm()">${f.np?'✔ Marcado: no se presentó con el vehículo (tocar para quitar)':'🚫 No se presentó con el vehículo'}</button></div>`:'';
+  const npBtn=(puedeNP||f.rp)?`<div class="pad" style="padding-bottom:0">${f.rp?'':`<button class="btn ${f.np?'btn-primary':'btn-ghost'} w100" style="${f.np?'background:var(--red);border-color:var(--red)':'color:var(--red);border-color:var(--red)'}" onclick="FORM.np=!FORM.np;FORM.rp=false;renderForm()">${f.np?'✔ Marcado: no se presentó con el vehículo (tocar para quitar)':'🚫 No se presentó con el vehículo'}</button>`}
+    ${f.np?'':`<button class="btn ${f.rp?'btn-primary':'btn-ghost'} w100" style="margin-top:8px;${f.rp?'background:#0284c7;border-color:#0284c7':'color:#0284c7;border-color:#0284c7'}" onclick="FORM.rp=!FORM.rp;FORM.np=false;renderForm()">${f.rp?'✔ Reprogramar (tocar para quitar)':'📅 Reprogramar: la unidad no estará disponible'}</button>`}</div>`:'';
+  if(f.rp){ // v53 · reprogramar solo esta vez
+    const hoy=todayStr(),mn=addDays(hoy,1),mx=addDays(hoy,RP_MAX_DIAS),fpR=f.rpFp||(f.tipo==='normal'?hoy:String(f.tipo).split('|')[1]);
+    v.innerHTML=`<div id="form-top"><button onclick="cerrarForm()">‹</button><b>${esc(e.id)} · ${esc(e.nombre)}</b></div>${banner}
+    <div id="form-meta">${tTag}<span class="tag" style="background:var(--bg);color:var(--sub)">Le tocaba: ${fmtFecha(fpR)}</span></div>
+    ${npBtn}
+    <div class="aviso" style="margin:10px 14px 0;background:#e0f2fe;border-left:4px solid #0284c7"><b>📅 Reprogramar solo esta vez</b><span>La revisión del ${fmtFecha(fpR)} pasa al día que elijas. En el Roll se ve «↷» y ese día aparece en Hoy. El siguiente ciclo vuelve a su día normal.</span></div>
+    <div class="pad"><label>Nueva fecha (del ${fmtFecha(mn)} al ${fmtFecha(mx)})</label><input type="date" min="${mn}" max="${mx}" value="${esc(f.rpFecha||'')}" onchange="FORM.rpFecha=this.value">
+      <label style="margin-top:10px">Motivo</label><textarea oninput="FORM.obs=this.value" placeholder="Ej. el responsable salió de descanso, regresa el 17">${esc(f.obs)}</textarea></div>
+    <div class="pad"><div id="f-err" style="color:var(--red);font-size:12px;min-height:16px;margin-bottom:6px"></div>
+      <button class="btn w100" style="background:#0284c7;color:#fff" id="f-save" onclick="guardarRevision()">Guardar reprogramación</button></div>`;
+    return;}
   if(f.np){
     v.innerHTML=`<div id="form-top"><button onclick="cerrarForm()">‹</button><b>${esc(e.id)} · ${esc(e.nombre)}</b></div>${banner}
     <div id="form-meta">${tTag}<span class="tag" style="background:#dbeafe;color:#1e40af">T${getTurno()} ${getTurno()===1?'Día':'Noche'}</span>
@@ -978,6 +1001,7 @@ function editarRevision(id,despues){
   FORM={edit:r.id,eq:e,tipo:r.tipo,items:(r.items||[]).map(i=>({n:i.n,e:i.e,c:i.c||'',f:i.f?JSON.parse(JSON.stringify(i.f)):null,nf:{}})),km:r.kmHorometro==null?'':String(r.kmHorometro),
     operador:r.operador||'',apoyo:r.apoyo||'',obs:r.observaciones||'',nec:r.necesidades||'',fotos:{antes:null,despues:null},exist:JSON.parse(JSON.stringify(r.fotos||{})),volver:'admin',despues:!!despues};
   if(esNoPres(r)){FORM.np=true;FORM.obs=npMotivo(r);FORM.despues=false;}
+  else if(esReprog(r)){FORM.rp=true;FORM.rpFp=r.tipo.split('|')[1];FORM.rpFecha=rpNueva(r);FORM.obs=rpMotivo(r);FORM.despues=false;}
   else if(!FORM.items.length){const its=(cfg.items[e.categoria]||[]);FORM.items=its.map(n=>({n,e:'',c:''}));}
   showView('form');
 }
@@ -993,6 +1017,20 @@ function quitarFotoIt(i,sl){const it=FORM.items[i];if(it.nf)delete it.nf[sl];if(
 function cerrarForm(){if(FORM&&(FORM.items.some(i=>i.e)||FORM.km)&&!confirm('¿Salir sin guardar la revisión?'))return;const v=FORM&&FORM.volver;FORM=null;showView(v||'home');}
 async function guardarRevision(){
   const f=FORM,e=f.eq;
+  if(f.rp){ // v53 · reprogramar solo esta vez
+    const hoy=todayStr(),nueva=f.rpFecha||'',fpR=f.rpFp||(f.tipo==='normal'?hoy:String(f.tipo).split('|')[1]);
+    if(!nueva||nueva<=hoy||nueva>addDays(hoy,RP_MAX_DIAS)||nueva===fpR){$('f-err').textContent='Elige una fecha entre mañana y '+fmtFecha(addDays(hoy,RP_MAX_DIAS))+'.';return;}
+    if(!String(f.obs||'').trim()){$('f-err').textContent='Escribe el motivo.';return;}
+    const b=$('f-save');b.disabled=true;b.textContent='Guardando…';
+    const orig=f.edit?revisiones.find(x=>x.id===f.edit):null;
+    const id=orig?orig.id:'dsl-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);
+    const r={id,equipoId:e.id,equipoNombre:e.nombre,categoria:e.categoria,tipo:'reprog|'+fpR+'|'+nueva,turno:orig?orig.turno:getTurno(),mecanico:orig?orig.mecanico:usuario(),fecha:orig?orig.fecha:hoy,
+      kmHorometro:null,operador:'',apoyo:'',items:[],observaciones:RP_MARCA+' · '+String(f.obs).trim(),necesidades:'',fotos:{},savedAt:Date.now(),pending:true,
+      editado:orig?{por:'Admin',at:new Date().toISOString()}:null};
+    if(orig)revisiones[revisiones.indexOf(orig)]=r;else revisiones.push(r);
+    await dbPut('revisiones',r);
+    const volver=f.volver||'home';FORM=null;toast('✔ Reprogramada al '+fmtFecha(nueva));showView(volver);
+    syncPending().then(syncServicios).then(processFotos);return;}
   if(f.np){ // v43 · no se presentó: sin checklist ni km
     const b=$('f-save');b.disabled=true;b.textContent='Guardando…';
     const orig=f.edit?revisiones.find(x=>x.id===f.edit):null;
@@ -1043,7 +1081,7 @@ async function guardarRevision(){
 /* ---------- ROLL ---------- */
 /* ===== v45 · ESTÁNDAR 3 ÁREAS · ROLL (mismo código en index, diesel y electrico) ===== */
 const GX_DIAS=['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'];
-const GX_EST={ok:['✓','En fecha'],late:['A','Con atraso'],no:['✕','Vencido / no realizado'],np:['✕','No se presentó'],pr:['•','Programado'],hoy:['▶','Toca hoy'],ex:['E','Extra'],pa:['–','Antes del sistema']};
+const GX_EST={ok:['✓','En fecha'],late:['A','Con atraso'],no:['✕','Vencido / no realizado'],np:['✕','No se presentó'],pr:['•','Programado'],hoy:['▶','Toca hoy'],ex:['E','Extra'],pa:['–','Antes del sistema'],rp:['↷','Reprogramado']};
 function gxEsc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function gxPip(s,act){if(!s||!GX_EST[s])return '';return `<span class="gx-pip ${s}" title="${GX_EST[s][1]}"${act?` onclick="${act}" style="cursor:pointer"`:''}>${GX_EST[s][0]}</span>`;}
 // o = {sub, ctl, lblProg, k:{prog,ok,late,no}, cols:[{dia,num,hoy}], filas:[{id,nombre,area,c:[estado],act:[onclick]}], ley:[estados]}
@@ -1064,8 +1102,8 @@ function gxSel(e){ // v45 · 1er toque: selecciona (cruz amarilla) · 2º toque 
 // o = {fecha,turnoTxt,area,total,hechos,label, atr:[{id,nombre,area,tocaba,dato,act}], hoy:[{id,nombre,area,est:'pend'|'ok'|'np',dato,act,footL}]}
 function gxHoy(o){
   const pct=o.total?Math.round(o.hechos/o.total*100):100;
-  const tarj=(x,atr)=>{const st=atr?['atr','Tocaba '+x.tocaba]:x.est==='ok'?['ok','✔ Completado']:x.est==='np'?['np','🚫 No se presentó']:['pend','Programado'];
-    const btn=atr?'<span class="gx-btn red">Registrar →</span>':x.est==='ok'?'<span class="gx-btn done">✔ Listo</span>':x.est==='np'?'':'<span class="gx-btn">Iniciar →</span>';
+  const tarj=(x,atr)=>{const st=atr?['atr','Tocaba '+x.tocaba]:x.est==='ok'?['ok','✔ Completado']:x.est==='np'?['np','🚫 No se presentó']:x.est==='rp'?['np','📅 '+(x.rpTxt||'Reprogramado')]:['pend','Programado'];
+    const btn=atr?'<span class="gx-btn red">Registrar →</span>':x.est==='ok'?'<span class="gx-btn done">✔ Listo</span>':(x.est==='np'||x.est==='rp')?'':'<span class="gx-btn">Iniciar →</span>';
     return `<article class="gx-tarj ${atr?'atr':x.est}"${x.act?` onclick="${x.act}"`:''}><div class="gx-eqt"><span class="gx-id">${gxEsc(x.id)}</span><span class="gx-nm">${gxEsc(x.nombre)}</span><span class="gx-st ${st[0]}">${st[1]}</span></div>
     <div class="gx-sub">Área: ${gxEsc(x.area)}</div><div class="gx-dato"><span>${o.label}:</span><b>${gxEsc(x.dato)}</b></div>
     <div class="gx-foot"><span>${atr?'<b style="color:#dc2626">Prioridad alta</b>':(x.footL||'')}</span>${btn}</div></article>`;};
@@ -1115,20 +1153,21 @@ function renderRoll(){ // v45 · estándar 3 áreas
   const ini=inicioCiclo(cicloVer),dias=[...Array(cfg.cycleDays)].map((_,i)=>addDays(ini,i)),fin=dias[dias.length-1];
   const eqs=equiposCiclo().filter(e=>!rollCat||e.categoria===rollCat);
   let prog=0,ok=0,late=0,no=0;
-  const filas=eqs.map(e=>{const fp=fechaProgramada(e.id,cicloVer),r=fp&&revDe(e.id,fp);let st='';
+  const filas=eqs.map(e=>{const fp=fechaProgramada(e.id,cicloVer),r=fp&&revDe(e.id,fp);let st='',fpN=null,stN='';
+    const est=(f,rr)=>{if(rr&&esNoPres(rr)){no++;return 'np';}if(rr){if(rr.tipo==='normal'){ok++;return 'ok';}late++;return 'late';}
+      if(f<hoy){if(cfg.atrasosDesde&&f<cfg.atrasosDesde)return 'pa';no++;return 'no';}return f===hoy?'hoy':'pr';};
     if(fp){prog++;
-      if(r&&esNoPres(r)){no++;st='np';}
-      else if(r){if(r.tipo==='normal'){ok++;st='ok';}else{late++;st='late';}}
-      else if(fp<hoy){if(cfg.atrasosDesde&&fp<cfg.atrasosDesde)st='pa';else{no++;st='no';}}
-      else st=fp===hoy?'hoy':'pr';}
-    const c=dias.map(d=>d===fp?st:(revisiones.some(x=>x.equipoId===e.id&&x.fecha===d&&x.tipo==='extra')?'ex':''));
-    const act=dias.map((d,i)=>d!==fp?(c[i]==='ex'?`gxAbrir('${e.id}','${d}')`:''):st==='hoy'?`abrirForm('${e.id}','normal')`:st==='no'?`abrirForm('${e.id}','atrasada|${fp}')`:(st==='ok'||st==='late'||st==='np')?`gxAbrir('${e.id}','${fp}')`:'');
+      if(r&&esReprog(r)){st='rp';fpN=rpNueva(r);const r2=revDe(e.id,fpN);stN=(r2&&esReprog(r2))?'rp':est(fpN,r2);} // v53
+      else st=est(fp,r);}
+    const c=dias.map(d=>d===fp?st:(d===fpN?stN:(revisiones.some(x=>x.equipoId===e.id&&x.fecha===d&&x.tipo==='extra')?'ex':'')));
+    const actDe=(s,f)=>s==='pr'?`abrirReprog('${e.id}','${f}')`:s==='hoy'?`abrirForm('${e.id}','normal')`:s==='no'?`abrirForm('${e.id}','atrasada|${f}')`:(s==='ok'||s==='late'||s==='np')?`gxAbrir('${e.id}','${f}')`:'';
+    const act=dias.map((d,i)=>d===fp?actDe(st,fp):d===fpN?actDe(stN,fpN):(c[i]==='ex'?`gxAbrir('${e.id}','${d}')`:''));
     return {id:e.id,nombre:e.nombre,area:e.categoria,c,act};});
   const ctl=`<button onclick="cicloVer=Math.max(0,cicloVer-1);renderRoll()" ${cicloVer===0?'disabled':''}>‹</button><button onclick="cicloVer++;renderRoll()">›</button>
     <select onchange="rollCat=this.value;renderRoll()"><option value="">Todas las categorías</option>${CATS.map(k=>`<option ${k===rollCat?'selected':''}>${k}</option>`).join('')}</select>`;
   v.innerHTML=gxRoll({sub:`Plan quincenal · Ciclo ${cicloVer+1} · ${fmtFecha(ini)} al ${fmtFecha(fin)} · ${eqs.length} equipos`,ctl,lblProg:'Programados (ciclo)',
     k:{prog,ok,late,no},cols:dias.map(d=>{const dt=parseISO(d);return{dia:GX_DIAS[dt.getDay()],num:dt.getDate(),hoy:d===hoy};}),filas,
-    ley:['pr','ok','late','no','np','ex','hoy','pa']});
+    ley:['pr','ok','late','no','np','rp','ex','hoy','pa']});
 }
 
 /* =====================================================================
@@ -1363,7 +1402,7 @@ async function compartirTurno(){
   const hoy=todayStr(),t=getTurno();
   const deT=revisiones.filter(r=>r.fecha===hoy&&Number(r.turno)===t);
   const srvT=servicios.filter(s=>s.fecha===hoy&&Number(s.turno)===t);
-  const sched=programadosEn(hoy),hechos=sched.filter(e=>{const r=revDe(e.id,hoy);return r&&!esNoPres(r);}),noP=sched.filter(e=>esNoPres(revDe(e.id,hoy))),pend=sched.filter(e=>!revDe(e.id,hoy));
+  const sched=programadosEn(hoy).filter(e=>!esReprog(revDe(e.id,hoy))),hechos=sched.filter(e=>{const r=revDe(e.id,hoy);return r&&!esNoPres(r);}),noP=sched.filter(e=>esNoPres(revDe(e.id,hoy))),pend=sched.filter(e=>!revDe(e.id,hoy));
   let B=0,R=0,M=0;const conMalos=[],fotos=[];
   deT.forEach(r=>{(r.items||[]).forEach(i=>{if(i.e==='B')B++;else if(i.e==='R')R++;else if(i.e==='M')M++;});
     const malos=(r.items||[]).filter(i=>i.e==='M');
@@ -1517,7 +1556,7 @@ function htmlStats(){ // v45 · estándar 3 áreas: pestaña «Resumen» (antes 
   const hoy=todayStr(),desde=repF.desde||cfg.startDate,hasta=(repF.hasta&&repF.hasta<hoy)?repF.hasta:hoy;
   let P=0,H=0,NP=0;
   for(let d=desde;d<=hasta;d=addDays(d,1)){if(cfg.atrasosDesde&&d<cfg.atrasosDesde)continue;
-    programadosEn(d).filter(e=>(!repF.cat||e.categoria===repF.cat)&&(!repF.eq||e.id===repF.eq)).forEach(e=>{const r=revDe(e.id,d);if(d===hoy&&!r)return;P++;if(r&&esNoPres(r))NP++;else if(r)H++;});}
+    programadosEn(d).filter(e=>(!repF.cat||e.categoria===repF.cat)&&(!repF.eq||e.id===repF.eq)).forEach(e=>{const r=revDe(e.id,d);if(d===hoy&&!r)return;if(r&&esReprog(r))return;P++;if(r&&esNoPres(r))NP++;else if(r)H++;});}
   const pct=P?Math.round(H/P*100):null;
   const res=cfg.reincResueltas||{},m={};
   L.forEach(r=>(r.items||[]).forEach(i=>{if(i.e!=='M')return;const k=r.equipoId+'||'+i.n;if(r.savedAt<=(res[k]||0))return;m[k]=m[k]||{eq:r.equipoId,falla:i.n,veces:0,ultima:r.fecha};m[k].veces++;if(r.fecha>m[k].ultima)m[k].ultima=r.fecha;}));
@@ -1706,7 +1745,7 @@ function gxwTexto(c,seg,x,y,maxW,lh,dibujar){let cx=x,cy=y;
   return cy-y+lh;}
 async function gxwDibujar(){
   const r=gxcCalc(),s=gxcSt,X=r.extra||{},W=1080,P=40,col=GXC.color||'#13294B';
-  const n=r.prog.filter(x=>x.st!=='por realizar').length,at=r.prog.filter(x=>x.st==='a tiempo').length;
+  const n=r.prog.filter(x=>x.st!=='por realizar'&&x.st!=='reprogramada').length,at=r.prog.filter(x=>x.st==='a tiempo').length;
   const pe=r.prog.filter(x=>x.st==='pendiente'),eqMal=new Set(r.malos.map(m=>m.i.equipoId));
   const ext=r.ins.filter(i=>/extra/i.test(i.tipo)).length;
   const k6=X.kpi?[String(X.kpi[0]),X.kpi[1],String(X.kpi[2]).replace(/<[^>]+>/g,''),X.kpi[3]]:['' + r.req.length,'Requisiciones',r.req.length?'con algo por requisitar':'sin requisiciones','n'];
@@ -1827,7 +1866,7 @@ function gxcHead(r,pag){const s=gxcSt,eq=s.equipo?GXC.equipos().find(e=>e.id===s
 function gxcLab(e){return {b:['BIEN','ok'],r:['REG.','warn'],m:['MAL','bad']}[e]||['—','n'];}
 function gxcHTML(){
   const r=gxcCalc(),s=gxcSt,X=r.extra||{};
-  const n=r.prog.filter(x=>x.st!=='por realizar').length,at=r.prog.filter(x=>x.st==='a tiempo').length,ca=r.prog.filter(x=>x.st==='con atraso').length;
+  const n=r.prog.filter(x=>x.st!=='por realizar'&&x.st!=='reprogramada').length,at=r.prog.filter(x=>x.st==='a tiempo').length,ca=r.prog.filter(x=>x.st==='con atraso').length;
   const pe=r.prog.filter(x=>x.st==='pendiente'),npP=r.prog.filter(x=>x.st==='no se presentó');
   const pct=x=>n?Math.round(100*x/n)+'%':'–',sem=!n?'n':(at/n>=.9?'ok':((at+ca)/n>=.8?'warn':'bad'));
   const eqMal=new Set(r.malos.map(m=>m.i.equipoId));
@@ -1867,7 +1906,7 @@ function gxcHTML(){
       ${prox?`<h2>Próxima programada</h2><div style="font-size:16px;font-weight:800;color:#13294B">${gxcD(prox)}</div>`:''}`;}
   // ---- programa y hallazgos
   if(s.prog||(s.hall&&!s.equipo)){H+=`<div class="cols">`;
-    if(s.prog)H+=`<div><h2>Cumplimiento del programa</h2><table><tr><th>Fecha prog.</th><th>Equipo</th><th>Estado</th></tr>${r.prog.map(x=>{const cl={'a tiempo':'ok','con atraso':'warn','pendiente':'bad','no se presentó':'warn','por realizar':'fut'}[x.st];return `<tr><td>${gxcD(x.ds)}</td><td>${gxcE(x.eq.id)} · ${gxcE(x.eq.nombre)}</td><td class="${cl}">${x.st==='con atraso'?'atraso '+x.dl+' d ('+gxcD(x.dr)+')':x.st}</td></tr>`;}).join('')||'<tr><td colspan=3>Sin programadas en el periodo</td></tr>'}</table></div>`;
+    if(s.prog)H+=`<div><h2>Cumplimiento del programa</h2><table><tr><th>Fecha prog.</th><th>Equipo</th><th>Estado</th></tr>${r.prog.map(x=>{const cl={'a tiempo':'ok','con atraso':'warn','pendiente':'bad','no se presentó':'warn','por realizar':'fut','reprogramada':'fut'}[x.st];return `<tr><td>${gxcD(x.ds)}</td><td>${gxcE(x.eq.id)} · ${gxcE(x.eq.nombre)}</td><td class="${cl}">${x.st==='con atraso'?'atraso '+x.dl+' d ('+gxcD(x.dr)+')':x.st==='reprogramada'&&x.dr?'reprogramada → '+gxcD(x.dr):x.st}</td></tr>`;}).join('')||'<tr><td colspan=3>Sin programadas en el periodo</td></tr>'}</table></div>`;
     if(s.hall&&!s.equipo){
       const rank=r.ins.map(i=>({i,mal:i.items.filter(t=>t.e==='m').length,reg:i.items.filter(t=>t.e==='r').length})).filter(x=>x.mal||x.reg>=2).sort((a,b)=>(b.mal*3+b.reg)-(a.mal*3+a.reg)).slice(0,8);
       const regs=Object.entries(r.regs).sort((a,b)=>b[1]-a[1]).slice(0,6);
@@ -1896,10 +1935,10 @@ function gxcExport(){
 const GXC={color:'#B45309',area:'MTTO DIÉSEL',archivo:'Diesel',grupoLbl:'Categoría',grupoTodos:'Todas las categorías',eqLbl:'Equipo',eqTodos:'Todos los equipos',medLbl:'Km / horómetro',
   grupos:()=>CATS.map(k=>({k,lbl:k})),
   equipos:()=>cfg?cfg.equipos.map(e=>({id:e.id,nombre:e.nombre,grupo:e.categoria})):[],
-  revs:()=>revisiones.map(r=>{const fo=r.fotos||{};return{id:r.id,fecha:r.fecha,equipoId:r.equipoId,equipoNombre:r.equipoNombre,grupo:r.categoria,quien:r.mecanico,turno:r.turno,tipo:tipoLbl(r),np:esNoPres(r),
+  revs:()=>revisiones.filter(r=>!esReprog(r)).map(r=>{const fo=r.fotos||{};return{id:r.id,fecha:r.fecha,equipoId:r.equipoId,equipoNombre:r.equipoNombre,grupo:r.categoria,quien:r.mecanico,turno:r.turno,tipo:tipoLbl(r),np:esNoPres(r),
     items:(r.items||[]).map(gxcItem),fotosRev:['antes','despues'].filter(s=>fo[s]&&fo[s].url&&fo[s].status!=='archivada').map(s=>({url:fo[s].url,cual:s==='antes'?'Antes':'Después'})),
     obs:esNoPres(r)?npMotivo(r):(r.observaciones||''),nec:r.necesidades||'',med:(r.kmHorometro!=null&&r.kmHorometro!==''&&!isNaN(r.kmHorometro))?Number(r.kmHorometro).toLocaleString('es-MX')+(r.categoria==='Ligero'?' km':' h'):'',savedAt:r.savedAt};}),
-  prog:(s1,s2,ids,hoy)=>{const o=[];for(let d=s1;d<=s2;d=gxcMas(d,1)){if(cfg.atrasosDesde&&d<cfg.atrasosDesde)continue;programadosEn(d).filter(e=>ids.has(e.id)).forEach(e=>o.push(gxcEst(d,e,revDe(e.id,d),esNoPres,hoy)));}return o;},
+  prog:(s1,s2,ids,hoy)=>{const o=[];for(let d=s1;d<=s2;d=gxcMas(d,1)){if(cfg.atrasosDesde&&d<cfg.atrasosDesde)continue;programadosEn(d).filter(e=>ids.has(e.id)).forEach(e=>{const rr=revDe(e.id,d);o.push(rr&&esReprog(rr)?{ds:d,eq:{id:e.id,nombre:e.nombre},st:'reprogramada',dr:rpNueva(rr)}:gxcEst(d,e,rr,esNoPres,hoy));});}return o;},
   inicio:()=>cfg.atrasosDesde||cfg.startDate,
   proximo:id=>{const h=gxcS(new Date());for(let k=0;k<120;k++){const d=gxcMas(h,k);if(programadosEn(d).some(e=>e.id===id))return d;}return null;},
   graves:['fuga','fractur','fisura','rotur','sin freno','frenos','ponchad','reventad','humo','sobrecalent'], // v52: «llanta» sola marcaba como grave «se calibra presión a las llantas»

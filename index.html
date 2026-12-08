@@ -361,7 +361,7 @@ table.gx-roll th.gx-hoy{background:var(--accent);color:#fff}table.gx-roll th.gx-
 table.gx-roll td.gx-hoy{background:rgba(148,163,184,.14);border-left:1.5px solid var(--accent);border-right:1.5px solid var(--accent)}
 .gx-pip{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:21px;padding:0 6px;border-radius:6px;font-size:11px;font-weight:800;color:#fff;box-shadow:0 1px 2px rgba(0,0,0,.18);font-style:normal}
 .gx-pip.ok{background:#16a34a}.gx-pip.late{background:#ea580c}.gx-pip.no{background:#dc2626}.gx-pip.np{background:#6b7280}
-.gx-pip.pr{background:#c99700}.gx-pip.ex{background:#7c3aed}.gx-pip.hoy{background:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
+.gx-pip.pr{background:#c99700}.gx-pip.rp{background:#0284c7}.gx-pip.ex{background:#7c3aed}.gx-pip.hoy{background:var(--accent);outline:2px solid var(--accent);outline-offset:1px}
 .gx-pip.pa{background:#e5e7eb;color:#94a3b8;box-shadow:none}
 .gx-ley{display:flex;gap:14px;flex-wrap:wrap;padding:10px 14px;font-size:11.5px;color:var(--sub);background:var(--bg);border-top:1px solid var(--border)}
 .gx-ley span{display:inline-flex;align-items:center;gap:6px}
@@ -449,7 +449,7 @@ table.gx-roll td,table.gx-roll th{cursor:pointer}
       <h4>Mtto Eléctrico / Automatización</h4><p>Subestaciones, CCM, VFD, motores e instrumentación</p>
     </button>
     <div class="p-pie">Cada área pide su usuario al entrar.</div>
-    <div class="p-pie" id="p-version" style="margin-top:14px;font-size:11px;opacity:.7">Versión v52 · 8-dic-26</div>
+    <div class="p-pie" id="p-version" style="margin-top:14px;font-size:11px;opacity:.7">Versión v53 · 8-dic-26</div>
   </div>
 </div>
 <script>
@@ -474,7 +474,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="app">
   <div id="header">
     <svg width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
-    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v52</span></h1>
+    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v53</span></h1>
     <div id="sync-dot" title="En línea"></div>
     <button id="theme-btn" onclick="toggleTheme()" title="Cambiar tema" style="background:none;border:none;cursor:pointer;color:#fff;font-size:18px;padding:4px 6px;line-height:1;">☀️</button>
     <span id="turno-badge">T1 · Día</span>
@@ -2267,7 +2267,7 @@ function renderRollCiclo(){ // vista anterior (91 días), ahora como "Ciclo comp
 }
 /* ===== v45 · ESTÁNDAR 3 ÁREAS · ROLL (mismo código en index, diesel y electrico) ===== */
 const GX_DIAS=['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'];
-const GX_EST={ok:['✓','En fecha'],late:['A','Con atraso'],no:['✕','Vencido / no realizado'],np:['✕','No se presentó'],pr:['•','Programado'],hoy:['▶','Toca hoy'],ex:['E','Extra'],pa:['–','Antes del sistema']};
+const GX_EST={ok:['✓','En fecha'],late:['A','Con atraso'],no:['✕','Vencido / no realizado'],np:['✕','No se presentó'],pr:['•','Programado'],hoy:['▶','Toca hoy'],ex:['E','Extra'],pa:['–','Antes del sistema'],rp:['↷','Reprogramado']};
 function gxEsc(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
 function gxPip(s,act){if(!s||!GX_EST[s])return '';return `<span class="gx-pip ${s}" title="${GX_EST[s][1]}"${act?` onclick="${act}" style="cursor:pointer"`:''}>${GX_EST[s][0]}</span>`;}
 // o = {sub, ctl, lblProg, k:{prog,ok,late,no}, cols:[{dia,num,hoy}], filas:[{id,nombre,area,c:[estado],act:[onclick]}], ley:[estados]}
@@ -2288,8 +2288,8 @@ function gxSel(e){ // v45 · 1er toque: selecciona (cruz amarilla) · 2º toque 
 // o = {fecha,turnoTxt,area,total,hechos,label, atr:[{id,nombre,area,tocaba,dato,act}], hoy:[{id,nombre,area,est:'pend'|'ok'|'np',dato,act,footL}]}
 function gxHoy(o){
   const pct=o.total?Math.round(o.hechos/o.total*100):100;
-  const tarj=(x,atr)=>{const st=atr?['atr','Tocaba '+x.tocaba]:x.est==='ok'?['ok','✔ Completado']:x.est==='np'?['np','🚫 No se presentó']:['pend','Programado'];
-    const btn=atr?'<span class="gx-btn red">Registrar →</span>':x.est==='ok'?'<span class="gx-btn done">✔ Listo</span>':x.est==='np'?'':'<span class="gx-btn">Iniciar →</span>';
+  const tarj=(x,atr)=>{const st=atr?['atr','Tocaba '+x.tocaba]:x.est==='ok'?['ok','✔ Completado']:x.est==='np'?['np','🚫 No se presentó']:x.est==='rp'?['np','📅 '+(x.rpTxt||'Reprogramado')]:['pend','Programado'];
+    const btn=atr?'<span class="gx-btn red">Registrar →</span>':x.est==='ok'?'<span class="gx-btn done">✔ Listo</span>':(x.est==='np'||x.est==='rp')?'':'<span class="gx-btn">Iniciar →</span>';
     return `<article class="gx-tarj ${atr?'atr':x.est}"${x.act?` onclick="${x.act}"`:''}><div class="gx-eqt"><span class="gx-id">${gxEsc(x.id)}</span><span class="gx-nm">${gxEsc(x.nombre)}</span><span class="gx-st ${st[0]}">${st[1]}</span></div>
     <div class="gx-sub">Área: ${gxEsc(x.area)}</div><div class="gx-dato"><span>${o.label}:</span><b>${gxEsc(x.dato)}</b></div>
     <div class="gx-foot"><span>${atr?'<b style="color:#dc2626">Prioridad alta</b>':(x.footL||'')}</span>${btn}</div></article>`;};
@@ -3498,7 +3498,7 @@ function gxwTexto(c,seg,x,y,maxW,lh,dibujar){let cx=x,cy=y;
   return cy-y+lh;}
 async function gxwDibujar(){
   const r=gxcCalc(),s=gxcSt,X=r.extra||{},W=1080,P=40,col=GXC.color||'#13294B';
-  const n=r.prog.filter(x=>x.st!=='por realizar').length,at=r.prog.filter(x=>x.st==='a tiempo').length;
+  const n=r.prog.filter(x=>x.st!=='por realizar'&&x.st!=='reprogramada').length,at=r.prog.filter(x=>x.st==='a tiempo').length;
   const pe=r.prog.filter(x=>x.st==='pendiente'),eqMal=new Set(r.malos.map(m=>m.i.equipoId));
   const ext=r.ins.filter(i=>/extra/i.test(i.tipo)).length;
   const k6=X.kpi?[String(X.kpi[0]),X.kpi[1],String(X.kpi[2]).replace(/<[^>]+>/g,''),X.kpi[3]]:['' + r.req.length,'Requisiciones',r.req.length?'con algo por requisitar':'sin requisiciones','n'];
@@ -3619,7 +3619,7 @@ function gxcHead(r,pag){const s=gxcSt,eq=s.equipo?GXC.equipos().find(e=>e.id===s
 function gxcLab(e){return {b:['BIEN','ok'],r:['REG.','warn'],m:['MAL','bad']}[e]||['—','n'];}
 function gxcHTML(){
   const r=gxcCalc(),s=gxcSt,X=r.extra||{};
-  const n=r.prog.filter(x=>x.st!=='por realizar').length,at=r.prog.filter(x=>x.st==='a tiempo').length,ca=r.prog.filter(x=>x.st==='con atraso').length;
+  const n=r.prog.filter(x=>x.st!=='por realizar'&&x.st!=='reprogramada').length,at=r.prog.filter(x=>x.st==='a tiempo').length,ca=r.prog.filter(x=>x.st==='con atraso').length;
   const pe=r.prog.filter(x=>x.st==='pendiente'),npP=r.prog.filter(x=>x.st==='no se presentó');
   const pct=x=>n?Math.round(100*x/n)+'%':'–',sem=!n?'n':(at/n>=.9?'ok':((at+ca)/n>=.8?'warn':'bad'));
   const eqMal=new Set(r.malos.map(m=>m.i.equipoId));
@@ -3659,7 +3659,7 @@ function gxcHTML(){
       ${prox?`<h2>Próxima programada</h2><div style="font-size:16px;font-weight:800;color:#13294B">${gxcD(prox)}</div>`:''}`;}
   // ---- programa y hallazgos
   if(s.prog||(s.hall&&!s.equipo)){H+=`<div class="cols">`;
-    if(s.prog)H+=`<div><h2>Cumplimiento del programa</h2><table><tr><th>Fecha prog.</th><th>Equipo</th><th>Estado</th></tr>${r.prog.map(x=>{const cl={'a tiempo':'ok','con atraso':'warn','pendiente':'bad','no se presentó':'warn','por realizar':'fut'}[x.st];return `<tr><td>${gxcD(x.ds)}</td><td>${gxcE(x.eq.id)} · ${gxcE(x.eq.nombre)}</td><td class="${cl}">${x.st==='con atraso'?'atraso '+x.dl+' d ('+gxcD(x.dr)+')':x.st}</td></tr>`;}).join('')||'<tr><td colspan=3>Sin programadas en el periodo</td></tr>'}</table></div>`;
+    if(s.prog)H+=`<div><h2>Cumplimiento del programa</h2><table><tr><th>Fecha prog.</th><th>Equipo</th><th>Estado</th></tr>${r.prog.map(x=>{const cl={'a tiempo':'ok','con atraso':'warn','pendiente':'bad','no se presentó':'warn','por realizar':'fut','reprogramada':'fut'}[x.st];return `<tr><td>${gxcD(x.ds)}</td><td>${gxcE(x.eq.id)} · ${gxcE(x.eq.nombre)}</td><td class="${cl}">${x.st==='con atraso'?'atraso '+x.dl+' d ('+gxcD(x.dr)+')':x.st==='reprogramada'&&x.dr?'reprogramada → '+gxcD(x.dr):x.st}</td></tr>`;}).join('')||'<tr><td colspan=3>Sin programadas en el periodo</td></tr>'}</table></div>`;
     if(s.hall&&!s.equipo){
       const rank=r.ins.map(i=>({i,mal:i.items.filter(t=>t.e==='m').length,reg:i.items.filter(t=>t.e==='r').length})).filter(x=>x.mal||x.reg>=2).sort((a,b)=>(b.mal*3+b.reg)-(a.mal*3+a.reg)).slice(0,8);
       const regs=Object.entries(r.regs).sort((a,b)=>b[1]-a[1]).slice(0,6);
