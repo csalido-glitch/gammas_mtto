@@ -382,7 +382,7 @@ table.gx-roll td,table.gx-roll th{cursor:pointer}
    la tabla diesel_config (clave 'global'). Todo lo que guarda en el
    navegador lleva prefijo dsl- para no tocar nada de Gammas.
    ===================================================================== */
-const VERSION='d9';
+const VERSION='d10';
 const SB_URL='https://ewgcufflruljsemexded.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3Z2N1ZmZscnVsanNlbWV4ZGVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg5OTkwNDgsImV4cCI6MjEwNDU3NTA0OH0.K3agZNVCCYbp6qDNLQjZKvCv_jTbVDvdSAAdtSErKBM';
 const SB_H={'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};
@@ -1671,7 +1671,9 @@ function gxcPanel(){
     <div class="gxc-chks">${[['critico','Lo más crítico'],['prog','Cumplimiento del programa'],['hall','Hallazgos y observaciones'],['fotos','Fotos de evidencia']].map(([k,t])=>`<label><input type="checkbox"${s[k]?' checked':''} onchange="gxcSet('${k}',this.checked)"> ${t}</label>`).join('')}</div>
     <div class="gxc-per">📅 ${gxcE(p.nombre)} · ${p.sub}</div>
     <label class="gxc-lab">5 · Generar</label>
-    <button class="btn btn-primary" style="width:100%" onclick="gxcExport()">📄 Ver / Guardar PDF</button></div>`;}
+    <button class="btn btn-primary" style="width:100%" onclick="gxcExport()">📄 Ver / Guardar PDF</button>
+    <button class="btn" style="width:100%;margin-top:8px;background:#16a34a;color:#fff" onclick="gxcImagen()">📲 Imagen para WhatsApp</button>
+    <div class="gxc-hint" style="text-align:center">Resumen del periodo en una imagen: indicadores, lo crítico y 4 fotos.</div></div>`;}
 function gxcSet(k,v){gxcSt[k]=v;if(k==='grupo')gxcSt.equipo='';const el=document.getElementById('gxc-panel');if(el)el.outerHTML=gxcPanel();}
 // ---------- cálculo ----------
 function gxcCalc(){
@@ -1689,6 +1691,109 @@ function gxcCalc(){
   const incompl=ins.filter(i=>!i.np&&i.items.some(it=>!it.e));
   const diasSin=[];if(!gxcSt.grupo&&!gxcSt.equipo){const ini=GXC.inicio?GXC.inicio():null,todas=GXC.revs();for(let d=(ini&&ini>p.s1)?ini:p.s1;d<=p.s2&&d<hoy;d=gxcMas(d,1))if(!todas.some(i=>i.fecha===d))diasSin.push(+d.slice(8));}
   return{p,sel,prog,ins,malos,regs,regL,fotos,np,obs,req,graves,fuera,quien,incompl,diasSin,extra:GXC.extra?GXC.extra(ins,p,ids):null};}
+// ---------- v52 · IMAGEN PARA WHATSAPP (mismo módulo en las 3 áreas; color de cada área en GXC.color) ----------
+// Dibuja en un <canvas> (sin librerías, funciona sin internet salvo las fotos) el resumen del periodo elegido:
+// 6 indicadores, lo más crítico (máx. 6 renglones), 4 fotos (MAL → REGULAR → servicios, las más recientes) y lo próximo.
+function gxwCargar(url){return new Promise(res=>{const im=new Image();im.crossOrigin='anonymous';let ok=false;
+  const t=setTimeout(()=>{if(!ok)res(null);},7000);im.onload=()=>{ok=true;clearTimeout(t);res(im);};im.onerror=()=>{clearTimeout(t);res(null);};im.src=url;});}
+function gxwRR(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();}
+// texto con partes en negrita, con salto de renglón; regresa la altura usada
+function gxwTexto(c,seg,x,y,maxW,lh,dibujar){let cx=x,cy=y;
+  seg.forEach(s=>{c.font=(s.b?'700 ':'400 ')+(s.sz||25)+'px "Segoe UI",Arial,sans-serif';
+    String(s.t).split(/(\s+)/).forEach(p=>{if(!p)return;const w=c.measureText(p).width;
+      if(cx+w>x+maxW&&cx>x&&p.trim()){cx=x;cy+=lh;}if(!p.trim()&&cx===x)return;
+      if(dibujar){c.fillStyle=s.c||'#1f2937';c.fillText(p,cx,cy);}cx+=w;});});
+  return cy-y+lh;}
+async function gxwDibujar(){
+  const r=gxcCalc(),s=gxcSt,X=r.extra||{},W=1080,P=40,col=GXC.color||'#13294B';
+  const n=r.prog.filter(x=>x.st!=='por realizar').length,at=r.prog.filter(x=>x.st==='a tiempo').length;
+  const pe=r.prog.filter(x=>x.st==='pendiente'),eqMal=new Set(r.malos.map(m=>m.i.equipoId));
+  const ext=r.ins.filter(i=>/extra/i.test(i.tipo)).length;
+  const k6=X.kpi?[String(X.kpi[0]),X.kpi[1],String(X.kpi[2]).replace(/<[^>]+>/g,''),X.kpi[3]]:['' + r.req.length,'Requisiciones',r.req.length?'con algo por requisitar':'sin requisiciones','n'];
+  const kpis=[[n?Math.round(100*at/n)+'%':'–','Cumplimiento a tiempo',at+' de '+n+' programadas',!n?'n':(at/n>=.9?'ok':(at/n>=.7?'warn':'bad'))],
+    [''+pe.length,'Programadas sin realizar','pendientes al corte',pe.length?'bad':'ok'],
+    [''+r.malos.length,'Puntos en MAL estado',eqMal.size+' equipo'+(eqMal.size===1?'':'s'),r.malos.length?'bad':'ok'],
+    [''+r.ins.length,'Revisiones',(ext?ext+' extra':'')+(r.np.length?(ext?' · ':'')+r.np.length+' no se presentó':'')||'en el periodo','n'],
+    [''+r.regL.length,'Puntos en REGULAR','a vigilar',r.regL.length?'warn':'ok'],k6];
+  const CK={ok:'#16a34a',warn:'#d97706',bad:'#dc2626',n:'#94a3b8'};
+  // lo crítico
+  const L=[];const fd=d=>gxcD(d).replace(/-\d\d$/,'');
+  pe.forEach(x=>L.push(['bad',[{t:x.eq.id+' · '+x.eq.nombre,b:1,c:'#b91c1c'},{t:' — programada el '+fd(x.ds)+', '},{t:'no se ha realizado',b:1,c:'#b91c1c'}]]));
+  const pm={};r.malos.forEach(({i,it})=>{(pm[i.equipoId]=pm[i.equipoId]||{i,p:[]}).p.push(it.n.toLowerCase());});
+  Object.values(pm).forEach(o=>L.push(['bad',[{t:o.i.equipoId+' · '+o.i.equipoNombre,b:1,c:'#b91c1c'},{t:' — '+[...new Set(o.p)].join(', ')+' en MAL '},{t:fd(o.i.fecha),c:'#64748b',sz:21}]]));
+  r.graves.forEach(i=>L.push(['bad',[{t:i.equipoId+' · '+i.equipoNombre,b:1,c:'#b91c1c'},{t:' — '+i.obs+' '},{t:fd(i.fecha),c:'#64748b',sz:21}]]));
+  if(r.np.length)L.push(['warn',[{t:'No se presentaron: ',b:1},{t:r.np.map(i=>i.equipoId+' ('+fd(i.fecha)+')').join(', ')}]]);
+  const pr={};r.regL.forEach(({i,it})=>{(pr[i.equipoId]=pr[i.equipoId]||{i,p:[]}).p.push((it.c&&it.c!=='—'?it.c:it.n).toLowerCase());});
+  Object.values(pr).sort((a,b)=>b.p.length-a.p.length).filter(o=>o.p.length>=2).forEach(o=>L.push(['warn',[{t:o.i.equipoId+' · '+o.i.equipoNombre,b:1},{t:' — '+o.p.length+' regulares: '+[...new Set(o.p)].slice(0,4).join(', ')}]]));
+  if(!L.length)L.push(['ok',[{t:'Sin hallazgos críticos en el periodo.',b:1}]]);
+  const MAXL=6,sobra=L.length-MAXL,LL=L.slice(0,MAXL);
+  // fotos: MAL → REGULAR → otras, más recientes primero
+  const rk=f=>f.it.e==='m'?0:(f.it.e==='r'?1:2);
+  const fotos=[...r.fotos].sort((a,b)=>rk(a)-rk(b)||(a.i.fecha<b.i.fecha?1:a.i.fecha>b.i.fecha?-1:0));
+  const vistos=new Set(),sel=[];fotos.forEach(f=>{const k=f.i.equipoId+f.it.n;if(sel.length<4&&!vistos.has(k)){vistos.add(k);sel.push(f);}});
+  fotos.forEach(f=>{if(sel.length<4&&!sel.includes(f))sel.push(f);});
+  const imgs=await Promise.all(sel.map(f=>gxwCargar(f.url)));
+  // próximas (3 días)
+  const hoy=gxcS(new Date()),ids=new Set(r.sel.map(e=>e.id));
+  const prox=GXC.prog(hoy,gxcMas(hoy,2),ids,hoy).filter(x=>x.st==='por realizar');
+  const pg={};prox.forEach(x=>(pg[x.ds]=pg[x.ds]||[]).push(x.eq.id+' '+x.eq.nombre.split(' ')[0]));
+  // ---- dibujo (primero en un lienzo alto, luego se recorta) ----
+  const cv=document.createElement('canvas');cv.width=W;cv.height=3200;const c=cv.getContext('2d');c.textBaseline='top';
+  c.fillStyle='#fff';c.fillRect(0,0,W,cv.height);
+  c.fillStyle=col;c.fillRect(0,0,W,118);c.fillStyle='#C99700';c.fillRect(0,118,W,7);
+  c.fillStyle='#fff';c.font='700 38px "Segoe UI",Arial,sans-serif';c.fillText(GXC.area+' · Resumen',P,24);
+  c.font='400 22px "Segoe UI",Arial,sans-serif';c.globalAlpha=.9;const _h=gxcS(new Date()),_fin=r.p.s2>_h&&r.p.s1<=_h?_h:r.p.s2;c.fillText(r.p.nombre+' · '+gxcD(r.p.s1)+' al '+gxcD(_fin)+(_fin===_h?' (al día)':''),P,74);c.globalAlpha=1;
+  c.fillStyle='#FCD34D';c.font='700 22px "Segoe UI",Arial,sans-serif';const lg='MRT · Cieneguita';c.fillText(lg,W-P-c.measureText(lg).width,74);
+  let y=150;const kw=(W-2*P-2*16)/3,kh=112;
+  kpis.forEach((k,i)=>{const x=P+(i%3)*(kw+16),yy=y+Math.floor(i/3)*(kh+14);
+    c.fillStyle='#fff';gxwRR(c,x,yy,kw,kh,12);c.fill();c.strokeStyle='#e5e7eb';c.lineWidth=2;c.stroke();
+    c.save();gxwRR(c,x,yy,kw,kh,12);c.clip();c.fillStyle=CK[k[3]]||CK.n;c.fillRect(x,yy,9,kh);c.restore();
+    c.fillStyle=k[3]==='bad'?'#b91c1c':'#13294B';c.font='800 42px "Segoe UI",Arial,sans-serif';c.fillText(k[0],x+24,yy+10);
+    c.fillStyle='#1f2937';c.font='700 20px "Segoe UI",Arial,sans-serif';c.fillText(k[1],x+24,yy+60);
+    c.fillStyle='#64748b';c.font='400 18px "Segoe UI",Arial,sans-serif';c.fillText(String(k[2]).slice(0,40),x+24,yy+85);});
+  y+=2*kh+14+34;
+  c.fillStyle=col;c.font='700 28px "Segoe UI",Arial,sans-serif';c.fillText('● Pendientes y lo más crítico',P,y);y+=46;
+  const BG={bad:'#fef2f2',warn:'#fffbeb',ok:'#f0fdf4',info:'#f1f5f9'};
+  LL.forEach(([k,seg])=>{const h=gxwTexto(c,seg,P+34,0,W-2*P-50,32,false)+18;c.fillStyle=BG[k];gxwRR(c,P,y,W-2*P,h,9);c.fill();
+    c.fillStyle=CK[k];c.beginPath();c.arc(P+17,y+24,6,0,7);c.fill();gxwTexto(c,seg,P+34,y+9,W-2*P-50,32,true);y+=h+8;});
+  if(sobra>0){c.fillStyle='#64748b';c.font='italic 400 20px "Segoe UI",Arial,sans-serif';c.fillText('+'+sobra+' más en el reporte completo',P+10,y);y+=32;}
+  if(sel.length){y+=18;c.fillStyle=col;c.font='700 28px "Segoe UI",Arial,sans-serif';c.fillText('● Evidencia',P,y);y+=46;
+    const fw=(W-2*P-3*14)/4,fh=250,ch=40;
+    sel.forEach((f,i)=>{const x=P+i*(fw+14);c.save();gxwRR(c,x,y,fw,fh+ch,12);c.clip();c.fillStyle='#1f2937';c.fillRect(x,y,fw,fh);
+      const im=imgs[i];if(im){const sc=Math.max(fw/im.width,fh/im.height),iw=im.width*sc,ih=im.height*sc;c.drawImage(im,x+(fw-iw)/2,y+(fh-ih)/2,iw,ih);}
+      else{c.fillStyle='#94a3b8';c.font='400 18px "Segoe UI",Arial';c.fillText('foto no disponible',x+20,y+fh/2);}
+      c.fillStyle='#fff';c.fillRect(x,y+fh,fw,ch);c.restore();c.strokeStyle='#e5e7eb';gxwRR(c,x,y,fw,fh+ch,12);c.stroke();
+      const lb={m:['MAL','#fee2e2','#991b1b'],r:['REG','#fef3c7','#92400e']}[f.it.e];
+      c.fillStyle='#1f2937';c.font='700 17px "Segoe UI",Arial';const id=f.i.equipoId;c.fillText(id,x+10,y+fh+11);let tx=x+12+c.measureText(id).width;
+      c.font='400 16px "Segoe UI",Arial';let nm=' · '+f.it.n.replace(/^Servicio · /,'');const lim=fw-(tx-x)-(lb?62:12);while(nm.length>4&&c.measureText(nm).width>lim)nm=nm.slice(0,-2);
+      if(nm.length<(' · '+f.it.n).length)nm=nm.replace(/.$/,'…');c.fillText(nm,tx,y+fh+12);
+      if(lb){c.font='800 14px "Segoe UI",Arial';const bw=c.measureText(lb[0]).width+16,bx=x+fw-bw-8;c.fillStyle=lb[1];gxwRR(c,bx,y+fh+9,bw,24,12);c.fill();c.fillStyle=lb[2];c.fillText(lb[0],bx+8,y+fh+13);}});
+    y+=fh+ch+20;}
+  const dias=Object.keys(pg).sort();
+  if(dias.length){y+=10;c.fillStyle=col;c.font='700 28px "Segoe UI",Arial,sans-serif';c.fillText('● Próximas',P,y);y+=46;
+    const seg=[];dias.forEach((d,i)=>{seg.push({t:(d===hoy?'Hoy '+fd(d):fd(d))+': ',b:1});seg.push({t:pg[d].join(' · ')+(i<dias.length-1?'   |   ':'')});});
+    const h=gxwTexto(c,seg,P+20,0,W-2*P-40,32,false)+18;c.fillStyle=BG.info;gxwRR(c,P,y,W-2*P,h,9);c.fill();gxwTexto(c,seg,P+20,y+9,W-2*P-40,32,true);y+=h;}
+  y+=24;c.fillStyle='#e5e7eb';c.fillRect(0,y,W,2);y+=12;c.fillStyle='#94a3b8';c.font='400 18px "Segoe UI",Arial';
+  const ahora=new Date();c.fillText('Fuente: Gammas '+GXC.area+' · generado el '+gxcD(ahora)+' '+String(ahora.getHours()).padStart(2,'0')+':'+String(ahora.getMinutes()).padStart(2,'0')+' · reporte completo en Reportes → Reporte crítico',P,y);y+=40;
+  const out=document.createElement('canvas');out.width=W;out.height=y;out.getContext('2d').drawImage(cv,0,0);
+  return {cv:out,sinFoto:imgs.filter(x=>!x).length};
+}
+async function gxcImagen(){
+  if(!GXC.revs().length){toast('Sin revisiones cargadas todavía',false);return;}
+  toast('🖼 Armando la imagen…');
+  let res;try{res=await gxwDibujar();}catch(e){console.warn(e);toast('No se pudo armar la imagen',false);return;}
+  const p=gxcPeriodo(),nom=('Resumen_'+GXC.archivo+'_'+(gxcSt.equipo||gxcSt.grupo||'todos')+'_al_'+p.s2).replace(/[^\w\-]+/g,'_')+'.png';
+  let url;try{url=res.cv.toDataURL('image/png');}catch(e){toast('Las fotos no permiten exportar: se arma sin fotos',false);return;}
+  let ov=document.getElementById('gxw-ov');if(ov)ov.remove();ov=document.createElement('div');ov.id='gxw-ov';
+  ov.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.85);display:flex;flex-direction:column;align-items:center;padding:14px;gap:10px;overflow:auto';
+  ov.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="btn" id="gxw-sh" style="background:#16a34a;color:#fff">📲 Compartir</button><a class="btn" id="gxw-dl" style="background:#2563eb;color:#fff;text-decoration:none" download="${nom}" href="${url}">⬇ Descargar</a><button class="btn" style="background:#475569;color:#fff" onclick="document.getElementById('gxw-ov').remove()">✕ Cerrar</button></div>
+    ${res.sinFoto?`<div style="color:#fde68a;font-size:12px">${res.sinFoto} foto(s) no se pudieron cargar (sin conexión).</div>`:''}<img src="${url}" style="max-width:min(100%,560px);border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.4)">`;
+  document.body.appendChild(ov);
+  const sh=document.getElementById('gxw-sh');
+  sh.onclick=async()=>{try{const b=await (await fetch(url)).blob();const f=new File([b],nom,{type:'image/png'});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:GXC.area+' · Resumen'});}
+      else{document.getElementById('gxw-dl').click();toast('Se descargó: arrástrala al chat de WhatsApp');}}catch(e){if(e&&e.name!=='AbortError')document.getElementById('gxw-dl').click();}};
+}
 // ---------- HTML del reporte (mismo diseño que Mecánico) ----------
 const GXC_CSS=`@page{size:letter landscape;margin:8mm}
 body{font-family:Segoe UI,Inter,Arial,sans-serif;color:#1f2937;font-size:12px;margin:0;background:#e5e7eb;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -1788,7 +1893,7 @@ function gxcExport(){
   w.document.open();w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${gxcE(nom)}</title><style>${GXC_CSS}</style></head><body><div class="bar"><b>📊 Reporte crítico · ${GXC.area}</b><span style="flex:1"></span><button onclick="window.print()">🖨 Imprimir / Guardar PDF</button></div>`+html+'</body></html>');w.document.close();
   if(GXC.alExportar)try{GXC.alExportar();}catch(e){}}
 // ---------- adaptador DIÉSEL ----------
-const GXC={area:'MTTO DIÉSEL',archivo:'Diesel',grupoLbl:'Categoría',grupoTodos:'Todas las categorías',eqLbl:'Equipo',eqTodos:'Todos los equipos',medLbl:'Km / horómetro',
+const GXC={color:'#B45309',area:'MTTO DIÉSEL',archivo:'Diesel',grupoLbl:'Categoría',grupoTodos:'Todas las categorías',eqLbl:'Equipo',eqTodos:'Todos los equipos',medLbl:'Km / horómetro',
   grupos:()=>CATS.map(k=>({k,lbl:k})),
   equipos:()=>cfg?cfg.equipos.map(e=>({id:e.id,nombre:e.nombre,grupo:e.categoria})):[],
   revs:()=>revisiones.map(r=>{const fo=r.fotos||{};return{id:r.id,fecha:r.fecha,equipoId:r.equipoId,equipoNombre:r.equipoNombre,grupo:r.categoria,quien:r.mecanico,turno:r.turno,tipo:tipoLbl(r),np:esNoPres(r),
@@ -1797,7 +1902,7 @@ const GXC={area:'MTTO DIÉSEL',archivo:'Diesel',grupoLbl:'Categoría',grupoTodos
   prog:(s1,s2,ids,hoy)=>{const o=[];for(let d=s1;d<=s2;d=gxcMas(d,1)){if(cfg.atrasosDesde&&d<cfg.atrasosDesde)continue;programadosEn(d).filter(e=>ids.has(e.id)).forEach(e=>o.push(gxcEst(d,e,revDe(e.id,d),esNoPres,hoy)));}return o;},
   inicio:()=>cfg.atrasosDesde||cfg.startDate,
   proximo:id=>{const h=gxcS(new Date());for(let k=0;k<120;k++){const d=gxcMas(h,k);if(programadosEn(d).some(e=>e.id===id))return d;}return null;},
-  graves:['fuga','fractur','fisura','rotur','sin freno','frenos','llanta','humo','sobrecalent'],
+  graves:['fuga','fractur','fisura','rotur','sin freno','frenos','ponchad','reventad','humo','sobrecalent'], // v52: «llanta» sola marcaba como grave «se calibra presión a las llantas»
   srvs:(s1,s2,ids)=>servicios.filter(x=>ids.has(x.equipoId)&&x.fecha>=s1&&x.fecha<=s2).sort((a,b)=>a.fecha<b.fecha?-1:a.fecha>b.fecha?1:0),
   fotosExtra:(s1,s2,ids)=>GXC.srvs(s1,s2,ids).flatMap(x=>{const fo=x.fotos||{};return ['antes','despues'].filter(k=>fo[k]&&fo[k].url&&fo[k].status!=='archivada').map(k=>({i:{equipoId:x.equipoId,equipoNombre:x.equipoNombre,fecha:x.fecha},it:{n:'Servicio · '+(x.servicio||''),e:''},url:fo[k].url,cual:k==='antes'?'Antes':'Después'}));}),
   extra:(ins,p,ids)=>({tabla:{tit:'Servicios del periodo',cols:['Fecha','Folio','Equipo','Servicio','Realizó','Descripción'],rows:GXC.srvs(p.s1,p.s2,ids).map(x=>[gxcD(x.fecha),gxcE(typeof folioTxt==='function'?folioTxt(x):(x.folio||'')),gxcE(x.equipoId)+' · '+gxcE(x.equipoNombre),gxcE(x.servicio),gxcE(x.realiza||''),gxcE(x.descripcion||'')+(x.necesidades?' · <b>Requisitar:</b> '+gxcE(x.necesidades):'')])}})};
