@@ -869,14 +869,18 @@ async function gxcImagen(){
   let res;try{res=await gxwDibujar();}catch(e){console.warn(e);toast('No se pudo armar la imagen',false);return;}
   const p=gxcPeriodo(),nom=('Resumen_'+GXC.archivo+'_'+(gxcSt.equipo||gxcSt.grupo||'todos')+'_al_'+p.s2).replace(/[^\w\-]+/g,'_')+'.png';
   let url;try{url=res.cv.toDataURL('image/png');}catch(e){toast('Las fotos no permiten exportar: se arma sin fotos',false);return;}
+  gxwMostrar(url,nom,GXC.area+' · Resumen',res.sinFoto,560);
+}
+// v54 · vista previa con Compartir / Descargar / Cerrar (la usan la imagen del Reporte crítico y la del Roll)
+function gxwMostrar(url,nom,titulo,sinFoto,maxW){
   let ov=document.getElementById('gxw-ov');if(ov)ov.remove();ov=document.createElement('div');ov.id='gxw-ov';
   ov.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.85);display:flex;flex-direction:column;align-items:center;padding:14px;gap:10px;overflow:auto';
   ov.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="btn" id="gxw-sh" style="background:#16a34a;color:#fff">📲 Compartir</button><a class="btn" id="gxw-dl" style="background:#2563eb;color:#fff;text-decoration:none" download="${nom}" href="${url}">⬇ Descargar</a><button class="btn" style="background:#475569;color:#fff" onclick="document.getElementById('gxw-ov').remove()">✕ Cerrar</button></div>
-    ${res.sinFoto?`<div style="color:#fde68a;font-size:12px">${res.sinFoto} foto(s) no se pudieron cargar (sin conexión).</div>`:''}<img src="${url}" style="max-width:min(100%,560px);border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.4)">`;
+    ${sinFoto?`<div style="color:#fde68a;font-size:12px">${sinFoto} foto(s) no se pudieron cargar (sin conexión).</div>`:''}<img src="${url}" style="max-width:min(100%,${maxW||560}px);border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.4)">`;
   document.body.appendChild(ov);
   const sh=document.getElementById('gxw-sh');
   sh.onclick=async()=>{try{const b=await (await fetch(url)).blob();const f=new File([b],nom,{type:'image/png'});
-      if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:GXC.area+' · Resumen'});}
+      if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:titulo});}
       else{document.getElementById('gxw-dl').click();toast('Se descargó: arrástrala al chat de WhatsApp');}}catch(e){if(e&&e.name!=='AbortError')document.getElementById('gxw-dl').click();}};
 }
 // ---------- HTML del reporte (mismo diseño que Mecánico) ----------

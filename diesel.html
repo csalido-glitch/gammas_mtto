@@ -325,7 +325,7 @@ table.gx-roll td,table.gx-roll th{cursor:pointer}
 <div id="app">
   <div id="header">
     <a href="./" onclick="try{sessionStorage.removeItem('mtto-area')}catch(e){}" title="Volver a la portada">‹</a>
-    <h1>Mtto Diésel – MRT <small>d9</small></h1>
+    <h1>Mtto Diésel – MRT <small>d12</small></h1>
     <div class="tz"><button id="tz-menos" onclick="tzCambia(-1)" title="Texto más chico"><small>A</small>−</button><button id="tz-mas" onclick="tzCambia(1)" title="Texto más grande">A+</button></div>
     <span class="turno" id="turno-badge">T1</span>
     <div id="sync-dot" title="Sin conexión"></div>
@@ -382,7 +382,7 @@ table.gx-roll td,table.gx-roll th{cursor:pointer}
    la tabla diesel_config (clave 'global'). Todo lo que guarda en el
    navegador lleva prefijo dsl- para no tocar nada de Gammas.
    ===================================================================== */
-const VERSION='d11';
+const VERSION='d12';
 const SB_URL='https://ewgcufflruljsemexded.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImV3Z2N1ZmZscnVsanNlbWV4ZGVkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg5OTkwNDgsImV4cCI6MjEwNDU3NTA0OH0.K3agZNVCCYbp6qDNLQjZKvCv_jTbVDvdSAAdtSErKBM';
 const SB_H={'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};
@@ -1145,6 +1145,69 @@ function gxAbrir(id,f){ // 2º toque en un cuadrante hecho: abre esa revisión e
   const r=revisiones.find(x=>x.equipoId===id&&x.tipo!=='reinspeccion'&&(fechaProgDe(x)===f||x.fecha===f));if(!r){toast('No encontré la revisión',false);return;}
   repTab='revisiones';repF.cat='';repF.eq=id;repF.desde=r.fecha;repF.hasta=r.fecha;repOpen='r'+r.id;showView('reports');renderReports();
 }
+/* v54 · «📲 Imagen del Roll» (solo Diésel por ahora): el ciclo que se está viendo en el Roll, como el plan quincenal de Excel.
+   Un renglón por equipo ordenado por el día que se revisa, responsable, cuadro dorado el día que le toca (✓ verde si ya se hizo,
+   gris si no se presentó), ↷ azul punteado en el día original de una reprogramación. Respeta el filtro de categoría. */
+function rollImagen(){
+  if(!cfg)return;
+  const W=1600,P=24,hoy=todayStr(),ini=inicioCiclo(cicloVer),dias=[...Array(cfg.cycleDays)].map((_,i)=>addDays(ini,i)),fin=dias[dias.length-1];
+  const eqs=equiposCiclo().filter(e=>!rollCat||e.categoria===rollCat);
+  const filas=eqs.map(e=>{const fp=fechaProgramada(e.id,cicloVer),r=fp&&revDe(e.id,fp);let dia=fp,rp=null;
+    if(r&&esReprog(r)){rp=fp;dia=rpNueva(r);}
+    const r2=dia&&revDe(e.id,dia);const st=r2&&!esReprog(r2)?(esNoPres(r2)?'np':'ok'):'pr';
+    return {e,dia,rp,st};}).sort((a,b)=>(a.dia||'9')<(b.dia||'9')?-1:(a.dia||'9')>(b.dia||'9')?1:0);
+  const MESC=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],DS=['DOM','LUN','MAR','MIÉ','JUE','VIE','SÁB'];
+  const cN=34,cE=470,cR=Math.round(W-2*P-cN-cE-dias.length*46),cD=(W-2*P-cN-cE-cR)/dias.length,rh=31,th=48;
+  const top=110,tabla=top+18,H=tabla+th+filas.length*rh+150;
+  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const c=cv.getContext('2d');c.textBaseline='middle';
+  const F=(w,s)=>w+' '+s+'px "Segoe UI",Arial,sans-serif',CC={Ligero:'#2563eb',Pesado:'#b91c1c',Generador:'#0f766e'};
+  const corta=(t,max)=>{t=String(t||'');if(c.measureText(t).width<=max)return t;while(t.length>3&&c.measureText(t+'…').width>max)t=t.slice(0,-1);return t+'…';};
+  c.fillStyle='#fff';c.fillRect(0,0,W,H);
+  c.fillStyle='#B45309';c.fillRect(0,0,W,100);c.fillStyle='#C99700';c.fillRect(0,100,W,6);
+  c.fillStyle='#fff';c.font=F(700,30);c.fillText('MTTO DIÉSEL · Plan de revisión quincenal'+(rollCat?' · '+rollCat:''),28,36);
+  c.font=F(400,17);c.fillText('Ciclo '+(cicloVer+1)+' · del '+fmtFecha(ini)+' al '+fmtFecha(fin)+' · '+filas.length+' equipos',28,72);
+  c.fillStyle='#FCD34D';c.font=F(700,18);const lg='MRT · Cieneguita';c.fillText(lg,W-28-c.measureText(lg).width,72);
+  const x0=P,xE=x0+cN,xR=xE+cE,xD=xR+cR,yH=tabla;
+  // encabezado
+  c.fillStyle='#13294B';c.fillRect(x0,yH,W-2*P,th);
+  dias.forEach((d,i)=>{const dt=parseISO(d);if(dt.getDay()===0||dt.getDay()===6){c.fillStyle='#334155';c.fillRect(xD+i*cD,yH,cD,th);}});
+  c.fillStyle='#fff';c.font=F(700,14);c.fillText('#',x0+12,yH+th/2);c.fillText('Equipo',xE+6,yH+th/2);c.fillText('Responsable de la unidad',xR+6,yH+th/2);
+  dias.forEach((d,i)=>{const dt=parseISO(d),cx=xD+i*cD+cD/2;c.textAlign='center';c.font=F(600,12);c.fillText(DS[dt.getDay()],cx,yH+15);c.font=F(800,16);c.fillText(String(dt.getDate()),cx,yH+33);c.textAlign='left';});
+  // renglones
+  filas.forEach((f,k)=>{const y=yH+th+k*rh;
+    c.fillStyle=k%2?'#f1f5f9':'#fff';c.fillRect(x0,y,W-2*P,rh);
+    dias.forEach((d,i)=>{const dw=parseISO(d).getDay();if(dw===0||dw===6){c.fillStyle=k%2?'#d9e1ea':'#e2e8f0';c.fillRect(xD+i*cD,y,cD,rh);}});
+    c.fillStyle='#64748b';c.font=F(400,14);c.textAlign='center';c.fillText(String(k+1),x0+cN/2,y+rh/2);c.textAlign='left';
+    c.fillStyle=CC[f.e.categoria]||'#64748b';c.beginPath();c.arc(xE+12,y+rh/2,5,0,7);c.fill();
+    c.fillStyle='#1f2937';c.font=F(700,14);c.fillText(f.e.id,xE+24,y+rh/2);let tx=xE+24+c.measureText(f.e.id).width;
+    c.font=F(400,14);const extra=f.rp?44+76:0;const nm=corta(' · '+f.e.nombre,cE-(tx-xE)-12-(f.rp?96:0));c.fillText(nm,tx,y+rh/2);
+    if(f.rp){tx+=c.measureText(nm).width+6;c.font=F(700,11);const t='reprogramada',bw=c.measureText(t).width+14;c.fillStyle='#e0f2fe';gxwRR(c,tx,y+8,bw,16,8);c.fill();c.fillStyle='#0284c7';c.fillText(t,tx+7,y+rh/2);}
+    c.fillStyle='#475569';c.font=F(400,13);c.fillText(corta(f.e.responsable||'',cR-12),xR+6,y+rh/2);
+    dias.forEach((d,i)=>{const cx=xD+i*cD+(cD-34)/2,cy=y+(rh-20)/2;
+      if(d===f.dia){c.fillStyle=f.st==='ok'?'#16a34a':f.st==='np'?'#6b7280':'#C99700';gxwRR(c,cx,cy,34,20,5);c.fill();
+        if(f.st!=='pr'){c.fillStyle='#fff';c.font=F(800,13);c.textAlign='center';c.fillText(f.st==='ok'?'✓':'✕',cx+17,cy+10);c.textAlign='left';}}
+      else if(d===f.rp){c.fillStyle='#e0f2fe';gxwRR(c,cx,cy,34,20,5);c.fill();c.setLineDash([4,3]);c.strokeStyle='#0284c7';c.lineWidth=1.5;c.stroke();c.setLineDash([]);
+        c.fillStyle='#0284c7';c.font=F(800,14);c.textAlign='center';c.fillText('↷',cx+17,cy+10);c.textAlign='left';}});});
+  // cuadrícula
+  const yF=yH+th+filas.length*rh;c.strokeStyle='#cbd5e1';c.lineWidth=1;
+  for(let k=0;k<=filas.length;k++){c.beginPath();c.moveTo(x0,yH+th+k*rh+.5);c.lineTo(W-P,yH+th+k*rh+.5);c.stroke();}
+  [x0,xE,xR,...dias.map((_,i)=>xD+i*cD),W-P].forEach(x=>{c.beginPath();c.moveTo(Math.round(x)+.5,yH+th);c.lineTo(Math.round(x)+.5,yF);c.stroke();});
+  c.strokeStyle='#13294B';c.lineWidth=3;c.beginPath();c.moveTo(xD,yH);c.lineTo(xD,yF);c.stroke();
+  dias.forEach((d,i)=>{if(i&&parseISO(d).getDay()===1){c.beginPath();c.moveTo(xD+i*cD,yH);c.lineTo(xD+i*cD,yF);c.stroke();}});
+  // leyenda y nota
+  let y=yF+26,x=x0+4;c.font=F(400,14);
+  const ley=[['box','#C99700','Revisión programada'],['box','#16a34a','Ya revisada'],['box','#6b7280','No se presentó'],['rp','','Reprogramada (le tocaba ese día)'],['dot','#2563eb','Ligero'],['dot','#b91c1c','Pesado'],['dot','#0f766e','Generador'],['box','#334155','Fin de semana']];
+  ley.forEach(([t,col,txt])=>{if(t==='box'){c.fillStyle=col;gxwRR(c,x,y-8,26,16,4);c.fill();x+=32;}else if(t==='dot'){c.fillStyle=col;c.beginPath();c.arc(x+5,y,5,0,7);c.fill();x+=16;}
+    else{c.fillStyle='#e0f2fe';gxwRR(c,x,y-8,26,16,4);c.fill();c.setLineDash([4,3]);c.strokeStyle='#0284c7';c.lineWidth=1.5;c.stroke();c.setLineDash([]);x+=32;}
+    c.fillStyle='#334155';c.fillText(txt,x,y);x+=c.measureText(txt).width+24;});
+  const reps=filas.filter(f=>f.rp);y+=30;
+  const nota=(reps.length?reps.map(f=>f.e.nombre.split(' ')[0]+' pasa del '+fmtFecha(f.rp).replace(/-\d\d$/,'')+' al '+fmtFecha(f.dia).replace(/-\d\d$/,'')).join('; ')+'. ':'')+'La unidad a cargo de cada responsable se entrega en el Taller de Mantenimiento Diésel a las 10:00 a. m. del día que le corresponde, solo con personal de Mtto Mecánico.';
+  c.fillStyle='#fffbeb';gxwRR(c,x0,y-4,W-2*P,46,6);c.fill();c.fillStyle='#C99700';c.fillRect(x0,y-4,5,46);
+  c.fillStyle='#1f2937';c.font=F(700,14);c.fillText('Nota:',x0+16,y+19);c.font=F(400,14);c.fillText(corta(nota,W-2*P-80),x0+62,y+19);
+  y+=70;c.fillStyle='#94a3b8';c.font=F(400,12);const ah=new Date();c.fillText('Fuente: Gammas Mtto Diésel · generado el '+fmtFecha(todayStr())+' '+String(ah.getHours()).padStart(2,'0')+':'+String(ah.getMinutes()).padStart(2,'0')+' · se repite cada '+cfg.cycleDays+' días',x0,y);
+  const out=document.createElement('canvas');out.width=W;out.height=y+24;out.getContext('2d').drawImage(cv,0,0);
+  gxwMostrar(out.toDataURL('image/png'),('Roll_Diesel_ciclo'+(cicloVer+1)+'_'+ini+'_al_'+fin+(rollCat?'_'+rollCat:'')).replace(/[^\w\-]+/g,'_')+'.png','Mtto Diésel · Roll',0,900);
+}
 function renderRoll(){ // v45 · estándar 3 áreas
   const v=$('view-roll');
   if(!cfg){v.innerHTML='<div class="vacio"><b>Cargando…</b></div>';return;}
@@ -1164,7 +1227,7 @@ function renderRoll(){ // v45 · estándar 3 áreas
     const act=dias.map((d,i)=>d===fp?actDe(st,fp):d===fpN?actDe(stN,fpN):(c[i]==='ex'?`gxAbrir('${e.id}','${d}')`:''));
     return {id:e.id,nombre:e.nombre,area:e.categoria,c,act};});
   const ctl=`<button onclick="cicloVer=Math.max(0,cicloVer-1);renderRoll()" ${cicloVer===0?'disabled':''}>‹</button><button onclick="cicloVer++;renderRoll()">›</button>
-    <select onchange="rollCat=this.value;renderRoll()"><option value="">Todas las categorías</option>${CATS.map(k=>`<option ${k===rollCat?'selected':''}>${k}</option>`).join('')}</select>`;
+    <select onchange="rollCat=this.value;renderRoll()"><option value="">Todas las categorías</option>${CATS.map(k=>`<option ${k===rollCat?'selected':''}>${k}</option>`).join('')}</select><button onclick="rollImagen()" title="Imagen del ciclo para WhatsApp" style="background:#16a34a;color:#fff;border-color:#16a34a">📲 Imagen</button>`;
   v.innerHTML=gxRoll({sub:`Plan quincenal · Ciclo ${cicloVer+1} · ${fmtFecha(ini)} al ${fmtFecha(fin)} · ${eqs.length} equipos`,ctl,lblProg:'Programados (ciclo)',
     k:{prog,ok,late,no},cols:dias.map(d=>{const dt=parseISO(d);return{dia:GX_DIAS[dt.getDay()],num:dt.getDate(),hoy:d===hoy};}),filas,
     ley:['pr','ok','late','no','np','rp','ex','hoy','pa']});
@@ -1823,14 +1886,18 @@ async function gxcImagen(){
   let res;try{res=await gxwDibujar();}catch(e){console.warn(e);toast('No se pudo armar la imagen',false);return;}
   const p=gxcPeriodo(),nom=('Resumen_'+GXC.archivo+'_'+(gxcSt.equipo||gxcSt.grupo||'todos')+'_al_'+p.s2).replace(/[^\w\-]+/g,'_')+'.png';
   let url;try{url=res.cv.toDataURL('image/png');}catch(e){toast('Las fotos no permiten exportar: se arma sin fotos',false);return;}
+  gxwMostrar(url,nom,GXC.area+' · Resumen',res.sinFoto,560);
+}
+// v54 · vista previa con Compartir / Descargar / Cerrar (la usan la imagen del Reporte crítico y la del Roll)
+function gxwMostrar(url,nom,titulo,sinFoto,maxW){
   let ov=document.getElementById('gxw-ov');if(ov)ov.remove();ov=document.createElement('div');ov.id='gxw-ov';
   ov.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.85);display:flex;flex-direction:column;align-items:center;padding:14px;gap:10px;overflow:auto';
   ov.innerHTML=`<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button class="btn" id="gxw-sh" style="background:#16a34a;color:#fff">📲 Compartir</button><a class="btn" id="gxw-dl" style="background:#2563eb;color:#fff;text-decoration:none" download="${nom}" href="${url}">⬇ Descargar</a><button class="btn" style="background:#475569;color:#fff" onclick="document.getElementById('gxw-ov').remove()">✕ Cerrar</button></div>
-    ${res.sinFoto?`<div style="color:#fde68a;font-size:12px">${res.sinFoto} foto(s) no se pudieron cargar (sin conexión).</div>`:''}<img src="${url}" style="max-width:min(100%,560px);border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.4)">`;
+    ${sinFoto?`<div style="color:#fde68a;font-size:12px">${sinFoto} foto(s) no se pudieron cargar (sin conexión).</div>`:''}<img src="${url}" style="max-width:min(100%,${maxW||560}px);border-radius:8px;box-shadow:0 4px 20px rgba(0,0,0,.4)">`;
   document.body.appendChild(ov);
   const sh=document.getElementById('gxw-sh');
   sh.onclick=async()=>{try{const b=await (await fetch(url)).blob();const f=new File([b],nom,{type:'image/png'});
-      if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:GXC.area+' · Resumen'});}
+      if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:titulo});}
       else{document.getElementById('gxw-dl').click();toast('Se descargó: arrástrala al chat de WhatsApp');}}catch(e){if(e&&e.name!=='AbortError')document.getElementById('gxw-dl').click();}};
 }
 // ---------- HTML del reporte (mismo diseño que Mecánico) ----------
