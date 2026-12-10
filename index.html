@@ -474,7 +474,7 @@ document.addEventListener('DOMContentLoaded',function(){
 <div id="app">
   <div id="header">
     <svg width="20" height="20" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z"/></svg>
-    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v54</span></h1>
+    <h1>Gamas Mtto – MRT <span style="font-size:9px;opacity:.6;font-weight:400">v55</span></h1>
     <div id="sync-dot" title="En línea"></div>
     <button id="theme-btn" onclick="toggleTheme()" title="Cambiar tema" style="background:none;border:none;cursor:pointer;color:#fff;font-size:18px;padding:4px 6px;line-height:1;">☀️</button>
     <span id="turno-badge">T1 · Día</span>
@@ -1954,7 +1954,23 @@ function setItem(idx,estado){
     if(btn)btn.className='item-btn'+(s===x?' sel-'+x:'');
   });
 }
+// v55 · candado anti-duplicado: mientras se guarda (subir fotos tarda) el botón queda bloqueado,
+// y si la misma revisión (equipo, día, turno y tipo) se guardó hace menos de 2 min no se crea otra.
+let _gxGuardando=false;
 async function saveForm(){
+  if(_gxGuardando)return;
+  if(!editingInsId&&currentEq){
+    const tipo=currentTipo==='atrasada'&&currentFechaProg?'atrasada|'+currentFechaProg:currentTipo;
+    const dup=inspecciones.find(i=>i.equipoId===currentEq[0]&&i.fecha===todayStr()&&String(i.turno)===String(getTurno())&&i.tipo===tipo&&Date.now()-(i.savedAt||0)<120000);
+    if(dup){toast('Esta revisión ya se guardó hace un momento',false);formItemFotos={};closeForm();return;}
+  }
+  _gxGuardando=true;
+  const b=document.getElementById('form-save'),t=b?b.textContent:'';
+  if(b){b.disabled=true;b.textContent='⏳ Guardando…';}
+  try{return await saveForm_();}
+  finally{_gxGuardando=false;if(b){b.disabled=false;b.textContent=t;}}
+}
+async function saveForm_(){
   if(window.checkForUpdate)window.checkForUpdate();
   if(editingInsId)return await saveFormEdit();
   const items=getCatalogItems(currentEq[0]);
