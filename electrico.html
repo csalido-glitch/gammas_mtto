@@ -241,7 +241,7 @@ table.gx-roll td,table.gx-roll th{cursor:pointer}
 <div id="app">
   <div id="header">
     <a href="./" onclick="try{sessionStorage.removeItem('mtto-area')}catch(e){}" title="Volver a la portada">‹</a>
-    <h1>Mtto Eléctrico / Autom. – MRT <small>e8</small></h1>
+    <h1>Mtto Eléctrico / Autom. – MRT <small>e9</small></h1>
     <div class="tz"><button id="tz-menos" onclick="tzCambia(-1)"><small>A</small>−</button><button id="tz-mas" onclick="tzCambia(1)">A+</button></div>
     <span class="turno" id="turno-badge">T1</span>
     <div id="sync-dot" title="Sin conexión"></div>
@@ -337,7 +337,7 @@ const DEFAULT_CFG={
 };
 
 let cfg=JSON.parse(JSON.stringify(DEFAULT_CFG)),draft=JSON.parse(JSON.stringify(DEFAULT_CFG)),remoteAt=null;
-let revisiones=[],FORM=null,cicloVer=null,rollCat='',repTab='revisiones',repOpen=null,repF={cat:'',eq:'',desde:'',hasta:''},curTab='config',curCat='Potencia';
+let revisiones=[],FORM=null,cicloVer=null,rollCat='',repTab='revisiones',repOpen=null,repF={cat:'',eq:'',desde:'',hasta:''},curTab='config',curCat='Potencia',curTipo='';
 const $=id=>document.getElementById(id);
 const clone=o=>JSON.parse(JSON.stringify(o));
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -478,7 +478,9 @@ function renderHome(){
   v.innerHTML=h;
 }
 
-function abrirForm(eqId,tipo){if(!usuario()){toast('Primero inicia sesión',false);return;}const e=cfg.equipos.find(x=>x.id===eqId);if(!e)return;const its=cfg.items[e.categoria]||[];FORM={eq:e,tipo,loto:false,med:{v_amp:'',tempMax:'',valInst:''},items:its.map(n=>({n,e:'',c:'',nf:{}})),obs:'',nec:''};showView('form');}
+/* e9 (29-dic-26): puntos de inspección por TIPO de equipo (cfg.tipos) + puntos extra por equipo; si no tiene tipo usa los de su categoría */
+function itemsDeEquipo(e){const t=e.tipo&&cfg.tipos&&cfg.tipos[e.tipo];const base=(t&&t.items&&t.items.length)?t.items:(cfg.items[e.categoria]||[]);return base.concat(e.itemsExtra||[]);}
+function abrirForm(eqId,tipo){if(!usuario()){toast('Primero inicia sesión',false);return;}const e=cfg.equipos.find(x=>x.id===eqId);if(!e)return;const its=itemsDeEquipo(e);FORM={eq:e,tipo,loto:false,med:{v_amp:'',tempMax:'',valInst:''},items:its.map(n=>({n,e:'',c:'',nf:{}})),obs:'',nec:''};showView('form');}
 function renderForm(){
   const v=$('view-form');if(!FORM){v.innerHTML='';return;}const f=FORM,e=f.eq;
   const medHtml=e.categoria==='Instrumentacion'
@@ -678,12 +680,22 @@ function renderAdmin(){
     body=`<div class="pad">${d.usuarios.map((u,i)=>`<div class="line"><span style="flex:1"><b>${esc(u.nombre)}</b></span><input type="text" maxlength="20" autocomplete="off" value="${gxkEs(String(u.password))?'':esc(u.password)}" placeholder="${gxkEs(String(u.password))?'🔒 cifrada':'Contraseña'}" title="Escribe una nueva para cambiarla" style="width:150px;flex:none;font-family:monospace" onchange="if(this.value.trim()){draft.usuarios[${i}].password=this.value.trim();showView('admin')}"><button class="del" onclick="draft.usuarios.splice(${i},1);showView('admin')">✕</button></div>`).join('')}
       <div class="two" style="margin-top:10px"><input type="text" id="nu-n" placeholder="Nombre"><input type="text" id="nu-p" placeholder="Contraseña"><button class="btn btn-green btn-sm" onclick="if($('nu-n').value){draft.usuarios.push({nombre:$('nu-n').value.trim(),puesto:'Técnico',password:$('nu-p').value.trim()});showView('admin');}">＋</button></div></div>`;
   }else if(curTab==='equipos'){
-    body=`<div class="pad">${d.equipos.map((e,i)=>`<div class="line"><span class="chip c-${esc(e.categoria)}"></span><span style="flex:1"><b>${esc(e.id)}</b> · ${esc(e.nombre)}</span><button class="del" onclick="draft.equipos.splice(${i},1);showView('admin')">✕</button></div>`).join('')}
+    body=`<div class="pad">${d.equipos.map((e,i)=>`<div class="line"><span class="chip c-${esc(e.categoria)}"></span><span style="flex:1"><b>${esc(e.id)}</b> · ${esc(e.nombre)}</span><select title="Tipo de equipo (define sus puntos de inspección)" style="width:170px;flex:none" onchange="draft.equipos[${i}].tipo=this.value||undefined;showView('admin')"><option value="">— Tipo —</option>${Object.entries(d.tipos||{}).map(([k,t])=>`<option value="${esc(k)}" ${e.tipo===k?'selected':''}>${esc(t.nombre)}</option>`).join('')}</select><button class="del" onclick="draft.equipos.splice(${i},1);showView('admin')">✕</button></div>`).join('')}
       <div class="seg" style="margin-top:12px">${CATS.map(k=>`<button class="${k===curCat?'on':''}" onclick="curCat='${k}';renderAdmin()">${CAT_LBL[k]}</button>`).join('')}</div>
       <div class="two"><input type="text" id="ne-id" placeholder="ID (ej. VFD-03)"><input type="text" id="ne-nom" placeholder="Nombre del activo"></div>
       <button class="btn btn-green btn-sm" style="margin-top:8px" onclick="if($('ne-id').value&&$('ne-nom').value){draft.equipos.push({id:$('ne-id').value.trim().toUpperCase(),nombre:$('ne-nom').value.trim(),categoria:curCat,area:'Planta',enCiclo:true});showView('admin');}">＋ Agregar activo</button></div>`;
+  }else if(curTab==='tipos'){
+    const T=d.tipos||(d.tipos={}),ks=Object.keys(T);if(!curTipo||!T[curTipo])curTipo=ks[0]||'';const t=T[curTipo];
+    const usan=t?d.equipos.filter(e=>e.tipo===curTipo):[];
+    body=`<div class="pad"><div class="hint" style="margin-bottom:8px">Cada tipo de equipo tiene sus puntos de inspección. Los equipos se ligan a un tipo en «Activos».</div>
+      <div class="seg" style="flex-wrap:wrap">${ks.map(k=>`<button class="${k===curTipo?'on':''}" onclick="curTipo='${esc(k)}';renderAdmin()">${esc(T[k].nombre)} (${d.equipos.filter(e=>e.tipo===k).length})</button>`).join('')}</div>
+      ${t?`<div class="field" style="margin-top:10px"><label>Nombre del tipo</label><input type="text" value="${esc(t.nombre)}" onchange="if(this.value.trim()){draft.tipos[curTipo].nombre=this.value.trim();showView('admin')}"></div>
+      <div class="card">${t.items.map((it,j)=>`<div class="line"><span class="hint" style="width:22px">${j+1}</span><input type="text" style="flex:1" value="${esc(it)}" onchange="if(this.value.trim()){draft.tipos[curTipo].items[${j}]=this.value.trim();showView('admin')}">${j>0?`<button class="del" title="Subir" onclick="const a=draft.tipos[curTipo].items;[a[${j}-1],a[${j}]]=[a[${j}],a[${j}-1]];showView('admin')">▲</button>`:''}<button class="del" onclick="draft.tipos[curTipo].items.splice(${j},1);showView('admin')">✕</button></div>`).join('')||'<div class="vacio">Sin puntos.</div>'}
+      <div class="two" style="margin-top:8px"><input type="text" id="nt-it" placeholder="Nuevo punto de inspección"><button class="btn btn-green btn-sm" onclick="if($('nt-it').value.trim()){draft.tipos[curTipo].items.push($('nt-it').value.trim());showView('admin')}">＋ Punto</button></div></div>
+      <div class="hint">Lo usan: ${usan.map(e=>esc(e.id)).join(', ')||'ningún equipo'}</div>`:''}
+      <div class="two" style="margin-top:14px"><input type="text" id="nt-nom" placeholder="Nombre de un tipo nuevo"><button class="btn btn-ghost btn-sm" onclick="const n=$('nt-nom').value.trim();if(n){const k=n.toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'_');draft.tipos=draft.tipos||{};if(!draft.tipos[k])draft.tipos[k]={nombre:n,items:[]};curTipo=k;showView('admin')}">＋ Tipo</button></div></div>`;
   }
-  v.innerHTML=`<div class="tabs">${[['config','Configuración'],['usuarios','Usuarios'],['equipos','Activos']].map(([k,t])=>`<div class="${curTab===k?'on':''}" onclick="curTab='${k}';renderAdmin()">${t}</div>`).join('')}</div>${body}`;
+  v.innerHTML=`<div class="tabs">${[['config','Configuración'],['usuarios','Usuarios'],['equipos','Activos'],['tipos','Inspección']].map(([k,t])=>`<div class="${curTab===k?'on':''}" onclick="curTab='${k}';renderAdmin()">${t}</div>`).join('')}</div>${body}`;
 }
 async function loginAdm(){if(await gxkOk(cfg.adminPin,$('adm-p').value)){try{sessionStorage.setItem('elc-admin','1');}catch(_){}showView('admin');}else toast('Contraseña incorrecta',false);}
 function descartar(){draft=clone(cfg);showView('admin');}
