@@ -241,7 +241,7 @@ table.gx-roll td,table.gx-roll th{cursor:pointer}
 <div id="app">
   <div id="header">
     <a href="./" onclick="try{sessionStorage.removeItem('mtto-area')}catch(e){}" title="Volver a la portada">‹</a>
-    <h1>Mtto Eléctrico / Autom. – MRT <small>e10</small></h1>
+    <h1>Mtto Eléctrico / Autom. – MRT <small>e11</small></h1>
     <div class="tz"><button id="tz-menos" onclick="tzCambia(-1)"><small>A</small>−</button><button id="tz-mas" onclick="tzCambia(1)">A+</button></div>
     <span class="turno" id="turno-badge">T1</span>
     <div id="sync-dot" title="Sin conexión"></div>
@@ -476,13 +476,18 @@ function renderHome(){
   h+=gxHoy({fecha:fmtFecha(hoy),turnoTxt:tt,area:'Mtto Eléctrico / Autom.',total:deHoy.length,hechos:hechasHoy,label:'Última medición',
     atr:atr.map(x=>({id:x.e.id,nombre:x.e.nombre,area:lbl(x.e.categoria),tocaba:fmtFecha(x.fp),dato:gxDatoElc(x.e),act:`abrirForm('${x.e.id}','atrasada|${x.fp}')`})),
     hoy:deHoy.map(e=>{const r=revDe(e.id,hoy);return{id:e.id,nombre:e.nombre,area:lbl(e.categoria),est:r?'ok':'pend',dato:gxDatoElc(e),act:r?'':`abrirForm('${e.id}','normal')`,footL:r?esc(r.tecnico||r.mecanico||'')+' · T'+r.turno:tt};})});
-  h+=`<button id="btn-extra" onclick="$('extra-box').innerHTML='<div class=card><label>Activo / Lazo</label><select id=ex-eq>'+cfg.equipos.map(e=>'<option value='+esc(e.id)+'>'+esc(e.id)+' · '+esc(e.nombre)+'</option>').join('')+'</select><button class=\'btn btn-primary w100\' style=margin-top:8px onclick=abrirForm($(\'ex-eq\').value,\'extra\')>Iniciar intervención extra</button></div>'">＋ Intervención extra (fuera de programa)</button><div id="extra-box"></div>
+  h+=`<button id="btn-extra" onclick="abrirExtra()">＋ Intervención extra (fuera de programa)</button><div id="extra-box"></div>
     <button id="btn-share" onclick="compartirTurno()">📤 Compartir resumen del turno</button>`;
   v.innerHTML=h;
 }
 
 /* e9 (29-dic-26): puntos de inspección por TIPO de equipo (cfg.tipos) + puntos extra por equipo; si no tiene tipo usa los de su categoría */
 function itemsDeEquipo(e){const t=e.tipo&&cfg.tipos&&cfg.tipos[e.tipo];const base=(t&&t.items&&t.items.length)?t.items:(cfg.items[e.categoria]||[]);return base.concat(e.itemsExtra||[]);}
+/* e10: intervención extra (el botón anterior no abría por las comillas) */
+function abrirExtra(){const box=$('extra-box');if(!box)return;if(box.innerHTML){box.innerHTML='';return;}
+  const ops=AREAS_ORDEN().map(a=>`<optgroup label="${esc(a)}">${cfg.equipos.filter(e=>(e.area||'Otros')===a).map(e=>`<option value="${esc(e.id)}">${esc(e.id)} · ${esc(e.nombre)}</option>`).join('')}</optgroup>`).join('');
+  box.innerHTML=`<div class="card"><label>Equipo</label><select id="ex-eq">${ops}</select><button class="btn btn-primary w100" style="margin-top:8px" onclick="abrirForm($('ex-eq').value,'extra')">Iniciar intervención extra</button></div>`;}
+function AREAS_ORDEN(){const o=[];cfg.equipos.forEach(e=>{const a=e.area||'Otros';if(!o.includes(a))o.push(a);});return o;}
 function abrirForm(eqId,tipo){if(!usuario()){toast('Primero inicia sesión',false);return;}const e=cfg.equipos.find(x=>x.id===eqId);if(!e)return;const its=itemsDeEquipo(e);FORM={eq:e,tipo,loto:false,med:{v_amp:'',tempMax:'',valInst:''},items:its.map(n=>({n,e:'',c:'',nf:{}})),obs:'',nec:''};showView('form');}
 function renderForm(){
   const v=$('view-form');if(!FORM){v.innerHTML='';return;}const f=FORM,e=f.eq;
